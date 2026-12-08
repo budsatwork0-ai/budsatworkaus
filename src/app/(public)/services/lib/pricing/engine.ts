@@ -33,6 +33,7 @@ import { TASK_MAP } from '../service-data';
 import type { CarType } from '@/app/ui/car/useCarModelSelector';
 import type { VehicleSizeCategory } from '@/lib/rego/types';
 import { calculatePrice } from '@/lib/rego/pricing';
+import { PRICING_DEC_2026 } from '@/lib/services-core/constants';
 import {
   priceYardJob,
   YARD_CALLOUT_FLOOR,
@@ -524,6 +525,13 @@ export function cleaningHomeMinutesV2(kind: CleanScopeKindV2, p: any): number {
 /* =========================
    SELECTION (params → line items)
    ========================= */
+// Car-detailing size multipliers (hatch, sedan, suv, ute, van, 4wd).
+// Dec 2026 values apply only when NEXT_PUBLIC_PRICING_DEC_2026=1; legacy values stay for rollback.
+export const AUTO_EXPRESS_SIZE_MULTIPLIERS_LEGACY = [1, 1.2, 1.4, 1.6, 1.8, 2];
+export const AUTO_EXPRESS_SIZE_MULTIPLIERS_DEC_2026 = [1, 1.2, 1.2, 1.3, 1.32, 1.52];
+export const AUTO_FULL_SIZE_MULTIPLIERS_LEGACY = [1, 1.1, 1.2, 1.3, 1.4, 1.5];
+export const AUTO_FULL_SIZE_MULTIPLIERS_DEC_2026 = [1, 1.11, 1.11, 1.17, 1.2, 1.31];
+
 export function selectedFromParams(
   service: ServiceType,
   scope: ScopeKey,
@@ -671,8 +679,11 @@ export function selectedFromParams(
     const child = p.child_seats || 0;
 
     if (scope === 'auto_express' && size > 0) {
-      // More granular pricing: hatch(1), sedan(1.2), suv(1.4), ute(1.6), van(1.8), 4wd(2)
-      const multipliers = [1, 1.2, 1.4, 1.6, 1.8, 2];
+      // Size order: hatch, sedan, suv, ute, van, 4wd.
+      // Legacy multipliers are kept for when NEXT_PUBLIC_PRICING_DEC_2026 is off.
+      const multipliers = PRICING_DEC_2026
+        ? AUTO_EXPRESS_SIZE_MULTIPLIERS_DEC_2026
+        : AUTO_EXPRESS_SIZE_MULTIPLIERS_LEGACY;
       sel['auto.wash'] = multipliers[size - 1] || 1;
     }
     // Extra seat-row surcharge, expressed as a fraction of the base unit price.
@@ -696,7 +707,10 @@ export function selectedFromParams(
       sel['auto.interior'] = sizeMultiplier + extraFromRows + extraFromChild;
     }
     if (scope === 'auto_full' && rows > 0) {
-      const sizeMultipliers = [1, 1.1, 1.2, 1.3, 1.4, 1.5];
+      // Interior keeps its own (unchanged) multipliers above.
+      const sizeMultipliers = PRICING_DEC_2026
+        ? AUTO_FULL_SIZE_MULTIPLIERS_DEC_2026
+        : AUTO_FULL_SIZE_MULTIPLIERS_LEGACY;
       const sizeMultiplier = size > 0 ? (sizeMultipliers[size - 1] || 1) : 1;
       const base = PRICE_OVERRIDE['auto.full'] || 239;
       const extraFromRows = (extraRowsAboveBase * AUTO_EXTRA_ROW_SURCHARGE) / base;

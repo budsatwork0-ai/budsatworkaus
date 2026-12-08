@@ -1,3 +1,5 @@
+import { autoFromPrice } from '@/lib/services-core/constants';
+
 export type MarketingServiceKey =
   | 'windows'
   | 'cleaning'
@@ -24,7 +26,7 @@ export const MARKETING_SERVICES: Record<MarketingServiceKey, MarketingService> =
     key: 'windows',
     label: 'Window cleaning',
     shortLabel: 'Window cleaning',
-    from: 79,
+    from: 150, // job minimum (window price list)
     href: '/services?service=windows',
     title: 'Window Cleaning Logan & South Brisbane',
     tagline: 'Crystal clear results, inside and out',
@@ -43,7 +45,7 @@ export const MARKETING_SERVICES: Record<MarketingServiceKey, MarketingService> =
     key: 'cleaning',
     label: 'Home cleaning',
     shortLabel: 'Home cleaning',
-    from: 99,
+    from: 110, // lowest engine price (weekly clean)
     href: '/services?service=cleaning',
     title: 'Home Cleaning Services Logan',
     tagline: 'Professional house cleaning with no surprise fees',
@@ -100,7 +102,7 @@ export const MARKETING_SERVICES: Record<MarketingServiceKey, MarketingService> =
     key: 'auto',
     label: 'Car detailing',
     shortLabel: 'Car detailing',
-    from: 160,
+    from: autoFromPrice(160), // $165 (Express hatch) when NEXT_PUBLIC_PRICING_DEC_2026=1
     href: '/services?service=auto',
     title: 'Car Detailing Logan & South Brisbane',
     tagline: 'Mobile detailing quoted before we arrive',

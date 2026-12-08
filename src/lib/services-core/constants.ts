@@ -24,14 +24,30 @@ export const WINDOW_PRICES: Record<'home' | 'commercial', CoreWindowContextPrice
   commercial: { pane: 14.0, track: 11.0 },
 };
 
+// Car-detailing price update (9 Dec 2026). Off unless NEXT_PUBLIC_PRICING_DEC_2026=1,
+// so the old prices stay live until the flag is switched on. Turn the env var off
+// (or unset it) to restore the previous prices; no code revert is needed.
+// NEXT_PUBLIC_* is inlined at build time, so a redeploy is needed after changing it.
+export const PRICING_DEC_2026 = process.env.NEXT_PUBLIC_PRICING_DEC_2026 === '1';
+
+// Express / Full base prices: previous (kept in code) and Dec 2026 values.
+export const AUTO_BASE_PRICES_LEGACY = { wash: 99, full: 239 } as const;
+export const AUTO_BASE_PRICES_DEC_2026 = { wash: 165, full: 310 } as const;
+/** Lowest car-detailing price (Express hatch) shown in "From $X" labels when the flag is on. */
+export const AUTO_FROM_PRICE_DEC_2026 = 165;
+/** Use for "From $X" car labels: the Dec 2026 lowest price when the flag is on, else the previous label value. */
+export const autoFromPrice = (legacy: number) => (PRICING_DEC_2026 ? AUTO_FROM_PRICE_DEC_2026 : legacy);
+
+const AUTO_BASE_PRICES = PRICING_DEC_2026 ? AUTO_BASE_PRICES_DEC_2026 : AUTO_BASE_PRICES_LEGACY;
+
 export const PRICE_OVERRIDE: Record<string, number> = {
   'dump.bin': 20,
   'laundry.fold': 30,
   'sneaker.basic': 40,
   'sneaker.full': 60,
-  'auto.wash': 99,
+  'auto.wash': AUTO_BASE_PRICES.wash,
   'auto.interior': 149,
-  'auto.full': 239,
+  'auto.full': AUTO_BASE_PRICES.full,
 };
 
 export const SNEAKER_MULTI_PRICING: { pairs: number; price: number; popular?: boolean }[] = [

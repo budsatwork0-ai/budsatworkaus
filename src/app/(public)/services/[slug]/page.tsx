@@ -266,7 +266,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
 
           {/* Trust */}
           <section className="flex flex-wrap justify-center gap-x-8 gap-y-3">
-            {['NDIS-Ready', 'Fully Insured', 'Vetted Crew', 'No Surprise Fees'].map((badge) => (
+            {['NDIS-Ready', 'Vetted Crew', 'No Surprise Fees'].map((badge) => (
               <span key={badge} className="flex items-center gap-1.5 text-sm" style={{ color: publicTheme.color.muted }}>
                 <span style={{ color: publicTheme.color.primary }}><CheckIcon /></span>
                 {badge}

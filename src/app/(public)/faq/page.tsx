@@ -101,10 +101,6 @@ const faqs: { category: string; items: { q: string; a: React.ReactNode }[] }[] =
         a: 'Yes. All crew members go through an onboarding process that includes identity checks and induction training before they take on any jobs.',
       },
       {
-        q: 'Is your team insured?',
-        a: 'Yes. Buds At Work carries public liability insurance for all services we provide.',
-      },
-      {
         q: 'Can I request the same crew member each time?',
         a: 'We\'ll do our best. Once you\'ve had a good experience with a specific crew member, you can mention it in your booking notes and we\'ll try to match you.',
       },

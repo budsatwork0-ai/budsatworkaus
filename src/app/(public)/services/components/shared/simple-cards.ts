@@ -1,3 +1,5 @@
+import { autoFromPrice } from '@/lib/services-core/constants';
+
 /** Simple step 2 service cards (approved 31 Oct 2026). Set false to restore the old detailed cards. */
 export const SIMPLE_SERVICE_CARDS = true;
 
@@ -77,7 +79,7 @@ export const CARD_GROUPS: Record<string, CardGroup> = {
   cleaning: {
     label: 'House Cleaning',
     line: 'Regular, deep or move in / out',
-    from: 99, // starting price on the Cleaning service tile
+    from: 110, // starting price on the Cleaning service tile (lowest engine price)
     variants: [
       { key: 'general', label: 'Standard' },
       { key: 'weekly', label: 'Weekly' },
@@ -88,7 +90,7 @@ export const CARD_GROUPS: Record<string, CardGroup> = {
   auto: {
     label: 'Car Detailing',
     line: 'Express, interior or full detail',
-    from: 99, // starting price on the Car Detailing service tile
+    from: autoFromPrice(99), // starting price on the Car Detailing service tile ($165 when NEXT_PUBLIC_PRICING_DEC_2026=1)
     variants: [
       { key: 'auto_express', label: 'Express' },
       { key: 'auto_interior', label: 'Interior' },

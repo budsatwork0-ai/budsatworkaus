@@ -7,16 +7,17 @@ import type {
 } from '../types';
 import { WindowIcon, CleanIcon, LawnIcon, TruckIcon, CarIcon, ShoeIcon } from '../utils/icons';
 import { publicTheme } from '@/lib/design-system/themes';;
+import { autoFromPrice } from '@/lib/services-core/constants';
 
 /* =========================
    SERVICES
    ========================= */
 export const SERVICES = [
-  { key: 'windows',  label: 'Window Cleaning',      icon: <WindowIcon />, subtitle: 'Inside, outside, screens & tracks',       from: '$79' },
-  { key: 'cleaning', label: 'Cleaning',             icon: <CleanIcon />,  subtitle: 'Regular, deep & move-out cleans',         from: '$99' },
+  { key: 'windows',  label: 'Window Cleaning',      icon: <WindowIcon />, subtitle: 'Inside, outside, screens & tracks',       from: '$150' },
+  { key: 'cleaning', label: 'Cleaning',             icon: <CleanIcon />,  subtitle: 'Regular, deep & move-out cleans',         from: '$110' },
   { key: 'yard',     label: 'Yard Care',            icon: <LawnIcon />,   subtitle: 'Mowing, hedges & garden tidy-ups',         from: '$79' },
   { key: 'dump',     label: 'Removal & Delivery',   icon: <TruckIcon />,  subtitle: 'Dump runs, deliveries & small moves',       from: '$105' },
-  { key: 'auto',     label: 'Car Detailing',        icon: <CarIcon />,    subtitle: 'Express, interior & full details',          from: '$99' },
+  { key: 'auto',     label: 'Car Detailing',        icon: <CarIcon />,    subtitle: 'Express, interior & full details',          from: `$${autoFromPrice(99)}` },
   { key: 'laundry_sneakers', label: 'Laundry & Sneaker Care', icon: <ShoeIcon />, subtitle: 'Wash, fold & sneaker cleaning', from: '$74' },
 ] as const;
 
@@ -575,13 +576,13 @@ export const COMM_FEATURES: Record<CommercialCleaningType, string[]> = {
 };
 
 export const COMM_STANDARDS: Record<CommercialCleaningType, string[]> = {
-  office: ['After-hours ready', 'Insured', 'WC/Police checked', 'Supplies optional'],
-  medical: ['Infection control', 'Insured', 'WC/Police checked', 'After-hours ready'],
-  fitness: ['Anti-microbial', 'Insured', 'After-hours ready', 'Supplies optional'],
-  hospitality: ['Grease-safe', 'Insured', 'After-hours ready', 'Supplies optional'],
-  education: ['Child-safe', 'Insured', 'WC/Police checked', 'Supplies optional'],
-  event: ['Pre/post turnaround', 'Insured', 'After-hours ready', 'Supplies optional'],
-  accommodation: ['After-hours ready', 'Insured', 'WC/Police checked', 'Supplies optional'],
+  office: ['After-hours ready', 'WC/Police checked', 'Supplies optional'],
+  medical: ['Infection control', 'WC/Police checked', 'After-hours ready'],
+  fitness: ['Anti-microbial', 'After-hours ready', 'Supplies optional'],
+  hospitality: ['Grease-safe', 'After-hours ready', 'Supplies optional'],
+  education: ['Child-safe', 'WC/Police checked', 'Supplies optional'],
+  event: ['Pre/post turnaround', 'After-hours ready', 'Supplies optional'],
+  accommodation: ['After-hours ready', 'WC/Police checked', 'Supplies optional'],
 };
 
 export const COMM_PRESETS: Record<

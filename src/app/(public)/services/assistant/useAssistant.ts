@@ -147,7 +147,7 @@ function computeLiveEstimate(
       // and any downstream copy can render it differently from a free-form
       // estimate (no negotiation, plan manager will confirm).
       confidence: 'guide',
-      breakdown: `${hours} hr × $${rate.toFixed(2)} · NDIS Price Guide cap`,
+      breakdown: `${hours} hr × $${rate.toFixed(2)} · NDIS rate`,
     };
   }
 
