@@ -177,7 +177,6 @@ const credentials = [
   { title: 'NDIS-ready', desc: 'Experience working with plans & reporting needs' },
   { title: 'NDIS Worker Screening / Blue Card', desc: 'Mandatory checks held by our workers' },
   { title: 'First Aid', desc: 'Up-to-date first aid certifications' },
-  { title: 'Insured', desc: 'Public liability insurance for peace of mind' },
   { title: 'Invoicing options', desc: 'Invoices suitable for self-managed & plan-managed participants' },
   { title: 'Transport available', desc: 'Support workers with own vehicles when required' },
 ];

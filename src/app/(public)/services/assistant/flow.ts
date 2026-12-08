@@ -1,3 +1,4 @@
+import { autoFromPrice } from '@/lib/services-core/constants';
 import type { ServiceType, WizardState, SneakerTurnaround, Context } from '../types';
 import type { QuestionId, QuestionDef, AssistantAnswers, OptionDef } from './types';
 import { ALLOWED_SERVICES_BY_CONTEXT } from '../lib/pricing/constants';
@@ -382,11 +383,11 @@ export const QUESTION_DEFS: Record<QuestionId, QuestionDef> = {
 type ServiceOptionCopy = Partial<Record<ServiceType, { label: string; sublabel: string }>>;
 
 const HOME_COPY: ServiceOptionCopy = {
-  windows:          { label: 'Window Cleaning',    sublabel: 'From $79' },
-  cleaning:         { label: 'Home Cleaning',      sublabel: 'From $99' },
+  windows:          { label: 'Window Cleaning',    sublabel: 'From $150' },
+  cleaning:         { label: 'Home Cleaning',      sublabel: 'From $110' },
   yard:             { label: 'Yard Care',          sublabel: 'From $79' },
   dump:             { label: 'Removal & Delivery', sublabel: 'From $105' },
-  auto:             { label: 'Car Detailing',      sublabel: 'From $99' },
+  auto:             { label: 'Car Detailing',      sublabel: `From $${autoFromPrice(99)}` },
   laundry_sneakers: { label: 'Laundry & Sneakers', sublabel: 'From $74' },
 };
 

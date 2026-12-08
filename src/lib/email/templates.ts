@@ -129,7 +129,7 @@ export function ndisForwardQuoteEmail({
   const greeting = forwardContactName ? `Hi ${forwardContactName}` : 'Hello';
   const rateLine =
     estimatedHours && hourlyRate
-      ? `${estimatedHours} hr × $${hourlyRate.toFixed(2)}/hr (NDIS Price Guide cap)`
+      ? `${estimatedHours} hr × $${hourlyRate.toFixed(2)}/hr (NDIS rate)`
       : null;
   return {
     subject: `NDIS quote for ${participantName} — Buds At Work · MaluCare`,

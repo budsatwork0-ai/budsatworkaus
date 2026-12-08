@@ -86,7 +86,6 @@ const STEPS = [
 
 const TRUST = [
   { icon: icons.ndis,   label: 'NDIS-ready' },
-  { icon: icons.shield, label: 'Fully insured' },
   { icon: icons.users,  label: 'Vetted crew' },
   { icon: icons.tag,    label: 'No surprise fees' },
   { icon: icons.calc,   label: '7-day price lock' },
@@ -397,13 +396,13 @@ export default function HomePage() {
           {CLEAN_HERO ? (
             HERO_COLOUR ? (
             <p className="mt-10 flex justify-center gap-4 text-[12.5px] tracking-wide" style={{ color: 'rgba(255,255,255,0.78)', fontFamily: SYSTEM_FONT }}>
-              {['Insured', 'Vetted crew', 'NDIS-ready'].map((t) => (
+              {['Vetted crew', 'NDIS-ready'].map((t) => (
                 <span key={t} className="inline-flex items-center gap-1.5"><span style={{ color: '#5FCF98', fontSize: 11 }}>✓</span>{t}</span>
               ))}
             </p>
             ) : (
             <p className="mt-10 text-[12.5px] tracking-wide" style={{ color: 'rgba(255,255,255,0.55)', fontFamily: SYSTEM_FONT }}>
-              Insured · Vetted crew · NDIS-ready
+              Vetted crew · NDIS-ready
             </p>
             )
           ) : (
@@ -807,7 +806,7 @@ function ModernHeroText({ word, show }: { word: string; show: boolean }) {
         </Link>
       </div>
       <p className="mt-10 text-[12px] tracking-wide" style={{ color: 'rgba(255,255,255,0.5)' }}>
-        Insured · Vetted crew · NDIS-ready
+        Vetted crew · NDIS-ready
       </p>
     </motion.div>
   );

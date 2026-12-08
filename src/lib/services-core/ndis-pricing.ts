@@ -46,9 +46,13 @@ export type NdisRateSlot =
 
 export const NDIS_RATES: Record<NdisRateSlot, number> = {
   weekday_day: 57.10,
-  saturday: 80.32,
-  sunday: 103.39,
-  public_holiday: 126.46,
+  // Weekend and public-holiday rates are held at $63.42/h (9 Dec 2026): the
+  // NDIS 2026–27 schedule (v1.1, from 1 Dec 2026) has no weekend variants and
+  // caps yard work at $63.42/h (cleaning cap is $64.59/h). The previous
+  // 2024–25 figures were saturday 80.32, sunday 103.39, public_holiday 126.46.
+  saturday: 63.42,
+  sunday: 63.42,
+  public_holiday: 63.42,
 };
 
 export const NDIS_RATE_LABELS: Record<NdisRateSlot, string> = {

@@ -2079,7 +2079,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               ? `NDIS forward email: ${ndisForwardEmail}`
               : '',
             isNdisContext && ndisHourlyPrice !== null
-              ? `NDIS quote: ${effectiveNdisHours} hr × $${ndisRateFor(S.ndisRateSlot, S.ndisRegion).toFixed(2)}/hr (${NDIS_RATE_LABELS[S.ndisRateSlot]} · ${NDIS_REGION_LABELS[S.ndisRegion]} · Price Guide cap)`
+              ? `NDIS quote: ${effectiveNdisHours} hr × $${ndisRateFor(S.ndisRateSlot, S.ndisRegion).toFixed(2)}/hr (${NDIS_RATE_LABELS[S.ndisRateSlot]} · ${NDIS_REGION_LABELS[S.ndisRegion]} · NDIS rate)`
               : '',
             isNdisContext
               ? 'NDIS quote flow supported under the Buds At Work x MaluCare partnership.'
@@ -2225,7 +2225,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           <div className="mt-2 rounded-lg border border-violet-100 bg-violet-50/60 px-3 py-2 text-[11px] text-violet-900">
             <span className="font-semibold">Hourly billing.</span>{' '}
             We log time on-site so your plan is only charged for actual delivered hours.
-            Quarter-hour units, capped at the NDIS Price Guide rate.
+            Quarter-hour units, at or below the NDIS 2026–27 price limit.
           </div>
           <div className="text-[11px] text-slate-600 mt-2">{FAIRNESS_PROMISE_COPY}</div>
         </>
@@ -3154,7 +3154,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   step={2}
                   icon={sIcon.calendar}
                   title="Schedule & rate"
-                  subtitle="Day of week sets the Price Guide cap"
+                  subtitle="Day of week sets the NDIS rate"
                   aside={(
                     <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-violet-700">
                       <span className="h-1 w-1 rounded-full bg-violet-500" />
@@ -5000,10 +5000,6 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 </p>
 
                 <div className="flex flex-wrap gap-2 mt-3">
-                  <S3_Chip>
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    Insured
-                  </S3_Chip>
                   <S3_Chip>
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                     GST invoice ready

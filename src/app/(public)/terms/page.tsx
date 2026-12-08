@@ -188,27 +188,14 @@ export default function TermsPage() {
         <PolicySection title="11. Subcontractors">
           <PolicyPara>
             We may engage trusted subcontractors to perform or assist with services. All subcontractors
-            are vetted, insured, and required to adhere to our standards of quality and conduct.
+            are vetted and required to adhere to our standards of quality and conduct.
             Buds At Work remains responsible for the quality of services delivered, whether performed
             by our direct employees or subcontractors.
           </PolicyPara>
         </PolicySection>
 
-        {/* 12. Insurance */}
-        <PolicySection title="12. Insurance">
-          <PolicyPara>
-            Buds At Work holds public liability insurance for the services we provide. Our insurance covers
-            accidental damage or injury caused by our crew during the performance of services.
-          </PolicyPara>
-          <PolicyPara>
-            Our insurance does not cover:
-          </PolicyPara>
-          <PolicyList items={[
-            'Pre-existing damage to property that was not caused by our crew.',
-            'Damage resulting from inaccurate information provided by you (e.g. undisclosed fragile surfaces).',
-            'Loss or theft of items not secured before our crew arrived.',
-            'Consequential, indirect, or economic losses.',
-          ]} />
+        {/* 12. Damage and claims (insurance wording removed 9 Dec 2026: no public liability policy is held yet) */}
+        <PolicySection title="12. Damage and claims">
           <PolicyPara>
             If you believe our crew has caused damage, please notify us within 24 hours with photographic
             evidence so we can assess the situation promptly.
