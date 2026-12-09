@@ -116,7 +116,7 @@ ${a.service_address ? `<div class="row"><span class="label">Service Address:</sp
 
 <h2>6. Liability</h2>
 <ul>
-  <li>Buds At Work carries public liability insurance. Any claims must be reported within 24 hours of the service.</li>
+  <li>Any claims must be reported within 24 hours of the service.</li>
   <li>Our liability is limited to the cost of the service provided. We are not liable for indirect, consequential, or economic losses.</li>
   <li>The customer is responsible for securing or removing fragile, irreplaceable, or valuable items prior to the service.</li>
 </ul>

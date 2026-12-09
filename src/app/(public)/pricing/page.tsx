@@ -8,7 +8,6 @@ const rows = [
   { s: 'Dump Runs', basis: 'Load / item', range: `From $${MARKETING_SERVICES.dump.from} (incl. tip fee)`, notes: 'Weight, tip fees, distance' },
   { s: 'Car Detailing', basis: 'Package', range: `From $${MARKETING_SERVICES.auto.from}`, notes: 'Vehicle size, condition' },
   { s: 'Laundry & Sneaker Care', basis: 'Load / pair', range: `From $${MARKETING_SERVICES.laundry_sneakers.from}`, notes: 'Pickup, turnaround, add-ons' },
-  { s: 'Property Maintenance', basis: 'Hourly', range: '$79–$120/hr', notes: 'Task complexity' },
 ];
 
 export default function PricingPage() {

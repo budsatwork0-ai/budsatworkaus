@@ -1828,9 +1828,11 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           ? S.ndisEstimatedHours
           : suggestNdisYardHours(S.ndisYardSize, S.ndisCondition)
         : null;
+  // NDIS weekend / public-holiday cap depends on the service: cleaning $64.59/h, yard $63.42/h.
+  const ndisRateService = S.service === 'cleaning' || S.service === 'yard' ? S.service : undefined;
   const ndisHourlyPrice =
     S.context === 'ndis' && (S.service === 'cleaning' || S.service === 'yard')
-      ? Math.round((effectiveNdisHours || NDIS_MIN_HOURS) * ndisRateFor(S.ndisRateSlot, S.ndisRegion))
+      ? Math.round((effectiveNdisHours || NDIS_MIN_HOURS) * ndisRateFor(S.ndisRateSlot, S.ndisRegion, ndisRateService))
       : null;
   const effectivePrice = ndisHourlyPrice ?? routePriceOverride ?? scopedPricing.price;
   const isSneakerLot = S.service === 'laundry_sneakers' && (S.scope === 'sneaker_lot' || (S.scope === 'sneaker_care' && S.sneakerTier === 'multi'));
@@ -2053,7 +2055,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           ndis_forward_email: isNdisContext ? (ndisForwardEmail || null) : null,
           ndis_estimated_hours: isNdisContext && ndisHourlyPrice !== null ? effectiveNdisHours : null,
           ndis_hourly_rate: isNdisContext && ndisHourlyPrice !== null
-            ? ndisRateFor(S.ndisRateSlot, S.ndisRegion)
+            ? ndisRateFor(S.ndisRateSlot, S.ndisRegion, ndisRateService)
             : null,
           ndis_rate_slot: isNdisContext && ndisHourlyPrice !== null ? S.ndisRateSlot : null,
           ndis_region: isNdisContext && ndisHourlyPrice !== null ? S.ndisRegion : null,
@@ -2079,7 +2081,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               ? `NDIS forward email: ${ndisForwardEmail}`
               : '',
             isNdisContext && ndisHourlyPrice !== null
-              ? `NDIS quote: ${effectiveNdisHours} hr × $${ndisRateFor(S.ndisRateSlot, S.ndisRegion).toFixed(2)}/hr (${NDIS_RATE_LABELS[S.ndisRateSlot]} · ${NDIS_REGION_LABELS[S.ndisRegion]} · NDIS rate)`
+              ? `NDIS quote: ${effectiveNdisHours} hr × $${ndisRateFor(S.ndisRateSlot, S.ndisRegion, ndisRateService).toFixed(2)}/hr (${NDIS_RATE_LABELS[S.ndisRateSlot]} · ${NDIS_REGION_LABELS[S.ndisRegion]} · NDIS rate)`
               : '',
             isNdisContext
               ? 'NDIS quote flow supported under the Buds At Work x MaluCare partnership.'
@@ -2209,7 +2211,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
     }
 
     if (isNdisContext && S.service === 'cleaning' && ndisHourlyPrice !== null) {
-      const rate = ndisRateFor(S.ndisRateSlot, S.ndisRegion);
+      const rate = ndisRateFor(S.ndisRateSlot, S.ndisRegion, ndisRateService);
       const hours = effectiveNdisHours || NDIS_MIN_HOURS;
       const fmtHours = (h: number) =>
         Number.isInteger(h) ? String(h) : h.toFixed(2).replace(/\.?0+$/, '');
@@ -2698,7 +2700,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             // Resolve the actual Price Guide rate from the chosen slot +
             // region. Defaults are weekday-day metro ($57.10) so existing
             // quotes look identical until the user picks a different band.
-            const effectiveRate = ndisRateFor(S.ndisRateSlot, S.ndisRegion);
+            const effectiveRate = ndisRateFor(S.ndisRateSlot, S.ndisRegion, ndisRateService);
             const subtotal = Math.round(hours * effectiveRate);
             const STEP = 0.25; // quarter-hour increments — matches NDIS claim units
             const bumpHours = (next: number) => {
@@ -4756,7 +4758,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     // rate slot, region). Surface the same hourly breakdown
                     // we use for NDIS cleaning instead.
                     if (isNdisContext && ndisHourlyPrice !== null) {
-                      const rate = ndisRateFor(S.ndisRateSlot, S.ndisRegion);
+                      const rate = ndisRateFor(S.ndisRateSlot, S.ndisRegion, ndisRateService);
                       const hours = effectiveNdisHours || NDIS_MIN_HOURS;
                       const fmtHours = (h: number) =>
                         Number.isInteger(h) ? String(h) : h.toFixed(2).replace(/\.?0+$/, '');
