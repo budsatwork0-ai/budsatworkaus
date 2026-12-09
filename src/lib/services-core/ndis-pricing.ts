@@ -222,12 +222,26 @@ export function suggestNdisYardHours(
 /**
  * Resolve the applicable Price Guide rate for a given slot + region.
  * Returns dollars per hour.
+ *
+ * NDIS service the rate is for. Cleaning and yard have different 2026–27 caps
+ * on weekends and public holidays (cleaning $64.59/h, yard $63.42/h).
  */
+export type NdisRateService = 'cleaning' | 'yard';
+
+// Weekend / public-holiday cap for cleaning (NDIS 2026–27 schedule v1.1).
+// Yard (and callers that don't say which service) keep the lower $63.42/h in NDIS_RATES.
+export const NDIS_CLEANING_WEEKEND_RATE = 64.59;
+
 export function ndisRateFor(
   slot: NdisRateSlot = 'weekday_day',
   region: NdisRegion = 'metro',
+  service?: NdisRateService,
 ): number {
-  const base = NDIS_RATES[slot] ?? NDIS_HOURLY_RATE;
+  const isWeekendOrHoliday = slot === 'saturday' || slot === 'sunday' || slot === 'public_holiday';
+  const base =
+    service === 'cleaning' && isWeekendOrHoliday
+      ? NDIS_CLEANING_WEEKEND_RATE
+      : NDIS_RATES[slot] ?? NDIS_HOURLY_RATE;
   const mult = NDIS_REGION_MULT[region] ?? 1;
   // Round to 2dp so display + downstream rounding are deterministic.
   return Math.round(base * mult * 100) / 100;
