@@ -189,7 +189,7 @@ const timeline = [
 ];
 
 const team = [
-  { name: 'Jackson Taylor', role: 'Founder / Operations Director', initials: 'JT', color: brand.primary, photo: null as string | null },
+  { name: 'Jackson', role: 'Founder / Operations Director', initials: 'JT', color: brand.primary, photo: null as string | null },
   { name: 'Silvan', role: 'Field Lead / Community Representative', initials: 'S', color: '#0ea5e9', photo: null as string | null },
 ];
 
