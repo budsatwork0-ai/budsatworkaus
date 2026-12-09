@@ -244,7 +244,27 @@ export function ndisRateFor(
       : NDIS_RATES[slot] ?? NDIS_HOURLY_RATE;
   const mult = NDIS_REGION_MULT[region] ?? 1;
   // Round to 2dp so display + downstream rounding are deterministic.
-  return Math.round(base * mult * 100) / 100;
+  const loaded = Math.round(base * mult * 100) / 100;
+  if (ndisRemoteCapEnabled()) {
+    // The only dollar caps defined in this file are the metro/regional (MMM 1-5)
+    // rates for the slot + service ("base"). No separate remote / very-remote
+    // dollar caps are stored here, so clamp the loaded rate to "base".
+    // Rounding down to the cent keeps the result at or under the cap.
+    const cap = Math.floor(base * 100 + 1e-6) / 100;
+    return Math.min(loaded, cap);
+  }
+  return loaded;
+}
+
+/**
+ * Remote-cap clamp (9 Dec 2026). Off unless NEXT_PUBLIC_NDIS_REMOTE_CAP=1, so
+ * the previous remote / very-remote loadings (1.4 / 1.5) stay live until the
+ * flag is switched on. Turn the env var off (or unset it) to restore them.
+ * NEXT_PUBLIC_* is inlined at build time, so a redeploy is needed after changing it.
+ * Read at call time so tests can toggle it.
+ */
+export function ndisRemoteCapEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_NDIS_REMOTE_CAP === '1';
 }
 
 /**
