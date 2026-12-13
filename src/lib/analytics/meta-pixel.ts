@@ -1,13 +1,15 @@
 // Consent-gated Meta (Facebook / Instagram) Pixel helpers.
 //
 // OFF by default: nothing loads unless NEXT_PUBLIC_META_PIXEL_ID is set to a
-// numeric pixel ID AND the visitor has accepted analytics cookies via the cookie
-// banner. Unset the env var (and redeploy) to revert to the previous behaviour.
+// numeric pixel ID. When it is set, the pixel loads by default (opt-out model)
+// unless the visitor has explicitly turned analytics cookies off in the cookie
+// banner preferences. Unset the env var (and redeploy) to revert to the previous
+// behaviour.
 //
 // NEXT_PUBLIC_* values must be read with a literal `process.env.NAME` access so
 // Next.js can inline them into the client bundle at build time.
 
-import { COOKIE_CONSENT_STORAGE_KEY, hasAnalyticsConsent } from './consent';
+import { COOKIE_CONSENT_STORAGE_KEY } from './consent';
 
 export const META_PIXEL_SCRIPT_URL = 'https://connect.facebook.net/en_US/fbevents.js';
 
@@ -35,16 +37,39 @@ export function normalizeMetaPixelId(value: string | undefined | null): string |
 /** Build-time pixel ID. Null (feature off) when unset or invalid. */
 export const META_PIXEL_ID = normalizeMetaPixelId(process.env.NEXT_PUBLIC_META_PIXEL_ID);
 
-/** Same consent rule as Google Analytics ("Accept all" or analytics preference on). */
-export function hasMetaPixelConsent(raw: string | null | undefined): boolean {
-  return hasAnalyticsConsent(raw, { acceptPreferences: true });
+/**
+ * Opt-out model: the pixel is allowed unless the visitor explicitly declined.
+ * Declines recognised (CookieBanner stores "accepted" or {"analytics":bool}):
+ *   - the string "declined"
+ *   - JSON with "analytics": false
+ *   - JSON with "marketing": false
+ * No stored choice (banner not answered yet) is NOT an opt-out.
+ */
+export function isMetaPixelOptedOut(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  if (trimmed.toLowerCase() === 'declined') return true;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return false;
+    const prefs = parsed as { analytics?: unknown; marketing?: unknown };
+    return prefs.analytics === false || prefs.marketing === false;
+  } catch {
+    return false;
+  }
+}
+
+/** True unless the stored cookie choice is an explicit opt-out. */
+export function isMetaPixelAllowed(raw: string | null | undefined): boolean {
+  return !isMetaPixelOptedOut(raw);
 }
 
 function readStoredConsent(win: Window): boolean {
   try {
-    return hasMetaPixelConsent(win.localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY));
+    return isMetaPixelAllowed(win.localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY));
   } catch {
-    return false;
+    return true; // storage unavailable: treat as no explicit opt-out
   }
 }
 
@@ -90,8 +115,23 @@ export function isMetaPixelLoaded(win: Window | undefined = typeof window === 'u
 }
 
 /**
+ * Tells Meta's library to stop sending (including its own automatic events) when
+ * a visitor opts out mid-session. No-op if the pixel was never loaded.
+ */
+export function revokeMetaPixelConsent(win: Window | undefined = typeof window === 'undefined' ? undefined : window): void {
+  if (!isMetaPixelLoaded(win)) return;
+  try { (win as PixelWindow).fbq?.('consent', 'revoke'); } catch { /* ignore */ }
+}
+
+/** Re-allows sending after a visitor who opted out turns analytics back on. */
+export function grantMetaPixelConsent(win: Window | undefined = typeof window === 'undefined' ? undefined : window): void {
+  if (!isMetaPixelLoaded(win)) return;
+  try { (win as PixelWindow).fbq?.('consent', 'grant'); } catch { /* ignore */ }
+}
+
+/**
  * Safe wrapper around fbq('track', ...). No-ops unless the pixel was loaded AND
- * consent is still granted (so revoking consent stops further events).
+ * the visitor has not opted out (so opting out stops further events).
  */
 export function trackMetaPixelEvent(
   eventName: string,

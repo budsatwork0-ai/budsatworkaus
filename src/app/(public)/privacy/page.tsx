@@ -9,13 +9,13 @@ import { META_PIXEL_ID } from '@/lib/analytics/meta-pixel';
 const FIRST_PARTY_ANALYTICS_ITEM =
   'First-party visit statistics (no cookies): our own website records which pages are viewed, time on page, how far down a page people scroll, the page a visit started on, the referring site, and campaign tags in the link (such as UTM tags or a Facebook/Instagram ad click ID). It uses a random ID that lasts only for the current browser tab and does not include your name or contact details. We use it only to understand how people find and use our site.';
 
-// Shown only while NEXT_PUBLIC_META_PIXEL_ID is configured (the pixel itself also
-// needs the visitor to accept analytics cookies).
+// Shown only while NEXT_PUBLIC_META_PIXEL_ID is configured. The pixel loads by
+// default and stops if the visitor turns analytics cookies off in preferences.
 const META_PIXEL_COOKIE_ITEM =
-  'Advertising and measurement cookies (Meta Pixel): if you accept the cookie banner, the Meta Pixel (Facebook and Instagram) records which pages you view and when a quote request is submitted (the type of service and quoted value only, never your name, email, phone number or address). Meta uses this to measure and improve our ads and may set its own cookies. It is not loaded if you decline.';
+  'Advertising and measurement cookies (Meta Pixel): we use the Meta Pixel (Facebook and Instagram) to measure and improve our ads. It records which pages you view and when a quote request is submitted (the type of service and quoted value only, never your name, email, phone number or address), and Meta may set its own cookies. It is on by default. You can opt out through your cookie preferences by turning off analytics cookies.';
 
 const META_PIXEL_PROVIDER_ITEM =
-  'Meta Platforms (facebook.com) — advertising measurement via the Meta Pixel, only if you accept the cookie banner. Page views and quote-request events are sent to Meta, which may process them in the United States and other countries.';
+  'Meta Platforms (facebook.com) — advertising measurement via the Meta Pixel, unless you opt out through cookie preferences. Page views and quote-request events are sent to Meta, which may process them in the United States and other countries.';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
