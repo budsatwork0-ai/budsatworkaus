@@ -1,8 +1,10 @@
 'use client';
 
+import { ANALYTICS_FIRST_PARTY_BASIC } from '@/lib/analytics/flags';
 import {
   LEAD_ATTRIBUTION_STORAGE_KEY,
   PUBLIC_ANALYTICS_SESSION_KEY,
+  PUBLIC_ANALYTICS_TAB_SESSION_KEY,
   type AnalyticsEventData,
   type LeadAttribution,
 } from '@/lib/analytics/shared';
@@ -131,6 +133,36 @@ export function getOrCreatePublicAnalyticsSessionId(): string | null {
   return id;
 }
 
+/**
+ * Cookieless per-tab session ID (sessionStorage). Used when
+ * NEXT_PUBLIC_ANALYTICS_FIRST_PARTY_BASIC is on so tracking never needs a
+ * persistent identifier.
+ */
+export function getOrCreateTabAnalyticsSessionId(): string | null {
+  if (typeof window === 'undefined') return null;
+
+  try {
+    const existing = window.sessionStorage.getItem(PUBLIC_ANALYTICS_TAB_SESSION_KEY);
+    if (existing) return existing;
+
+    const id =
+      typeof window.crypto?.randomUUID === 'function'
+        ? window.crypto.randomUUID()
+        : `baw_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    window.sessionStorage.setItem(PUBLIC_ANALYTICS_TAB_SESSION_KEY, id);
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+/** Session ID the public tracker should use, based on the first-party flag. */
+export function getActivePublicAnalyticsSessionId(): string | null {
+  return ANALYTICS_FIRST_PARTY_BASIC
+    ? getOrCreateTabAnalyticsSessionId()
+    : getOrCreatePublicAnalyticsSessionId();
+}
+
 export async function trackPublicAnalyticsEvent({
   eventName,
   eventLabel,
@@ -143,7 +175,7 @@ export async function trackPublicAnalyticsEvent({
 }: TrackPublicAnalyticsEventInput): Promise<void> {
   if (typeof window === 'undefined') return;
 
-  const sessionId = getOrCreatePublicAnalyticsSessionId();
+  const sessionId = getActivePublicAnalyticsSessionId();
   if (!sessionId) return;
 
   const payload = {

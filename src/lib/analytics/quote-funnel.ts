@@ -1,5 +1,7 @@
 'use client';
 
+import { ANALYTICS_FUNNEL_LANDING } from '@/lib/analytics/flags';
+
 // Separate session key for funnel tracking — uses sessionStorage so it resets
 // on each new tab/browser session, giving true per-session funnel data.
 // The persistent visitor ID (_baw_sid in localStorage) is intentionally kept
@@ -23,6 +25,7 @@ function getOrCreateFunnelSessionId(): string | null {
 }
 
 export type FunnelEventName =
+  | 'services_landed'
   | 'service_selected'
   | 'card_expanded'
   | 'config_started'
@@ -63,4 +66,25 @@ export function trackFunnelEvent(
   } catch {
     // Tracking must never affect the user flow.
   }
+}
+
+const SERVICES_LANDED_KEY = '_baw_fl_landed';
+
+/**
+ * Log one services_landed funnel event per tab session when /services loads
+ * (NEXT_PUBLIC_ANALYTICS_FUNNEL_LANDING). Captures visitors who leave before
+ * picking a service. No-op when the flag is off.
+ */
+export function trackServicesLandingOnce(pathname: string | null | undefined): boolean {
+  if (!ANALYTICS_FUNNEL_LANDING) return false;
+  if (typeof window === 'undefined') return false;
+  if (pathname !== '/services') return false;
+  try {
+    if (window.sessionStorage.getItem(SERVICES_LANDED_KEY) === '1') return false;
+    window.sessionStorage.setItem(SERVICES_LANDED_KEY, '1');
+  } catch {
+    return false;
+  }
+  trackFunnelEvent('services_landed');
+  return true;
 }
