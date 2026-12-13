@@ -6,6 +6,12 @@ export type AnalyticsEventData = {
 
 export const PUBLIC_ANALYTICS_SESSION_KEY = '_baw_sid';
 export const PUBLIC_ANALYTICS_RETURNING_KEY = '_baw_ret';
+/**
+ * Per-tab sessionStorage session ID used for cookieless first-party analytics
+ * (NEXT_PUBLIC_ANALYTICS_FIRST_PARTY_BASIC). Random, holds no personal data,
+ * and is cleared when the tab closes.
+ */
+export const PUBLIC_ANALYTICS_TAB_SESSION_KEY = '_baw_tsid';
 
 /**
  * sessionStorage key holding the lead-attribution snapshot for the current

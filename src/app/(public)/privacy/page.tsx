@@ -1,6 +1,12 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { brand } from '../../ui/theme';
+import { ANALYTICS_FIRST_PARTY_BASIC } from '@/lib/analytics/flags';
+
+// Shown only while NEXT_PUBLIC_ANALYTICS_FIRST_PARTY_BASIC is on, so the policy
+// always matches what the site actually does.
+const FIRST_PARTY_ANALYTICS_ITEM =
+  'First-party visit statistics (no cookies): our own website records which pages are viewed, time on page, how far down a page people scroll, the page a visit started on, the referring site, and campaign tags in the link (such as UTM tags or a Facebook/Instagram ad click ID). It uses a random ID that lasts only for the current browser tab and does not include your name or contact details. We use it only to understand how people find and use our site.';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -146,6 +152,7 @@ export default function PrivacyPolicyPage() {
             'Analytics cookies (Google Analytics / GA4): help us understand how visitors interact with our site by collecting anonymised usage statistics. These cookies are only set if you accept the cookie banner.',
             'Session and authentication cookies: keep you logged in to your portal account during your session.',
             'Preference storage (localStorage): remembers your cookie consent choice and quote progress so you don\'t have to start over.',
+            ...(ANALYTICS_FIRST_PARTY_BASIC ? [FIRST_PARTY_ANALYTICS_ITEM] : []),
           ]} />
           <PolicyPara>
             You can control cookies through your browser settings or by declining the cookie consent

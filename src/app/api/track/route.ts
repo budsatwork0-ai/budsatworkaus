@@ -13,6 +13,16 @@ import {
   trackRatelimit,
 } from '@/lib/rate-limit';
 import type { AnalyticsEventData } from '@/lib/analytics/shared';
+import {
+  ANALYTICS_BOT_FILTER,
+  ANALYTICS_ENGAGEMENT_V2,
+  ANALYTICS_FIRST_PARTY_BASIC,
+} from '@/lib/analytics/flags';
+import {
+  LEGACY_BOT_RE,
+  classifyCountry,
+  classifyUserAgent,
+} from '@/lib/analytics/traffic-flags';
 
 // In-memory fallback for local dev (Upstash env vars unset). On Vercel the
 // in-memory map resets per cold-start, so production MUST run on Upstash —
@@ -20,7 +30,11 @@ import type { AnalyticsEventData } from '@/lib/analytics/shared';
 // case we drop into this fallback. Keep limits identical between the two.
 const fallbackTrackLimiter = createRateLimiter({ limit: 120, windowMs: 10 * 60 * 1000 });
 
-const BOT_RE = /bot|crawler|spider|googlebot|bingbot|slurp|duckduckbot|facebookexternalhit|LinkedInBot|Twitterbot|Slackbot|WhatsApp|Discordbot|Applebot|AhrefsBot|SemrushBot|MJ12bot|DotBot/i;
+const BOT_RE = LEGACY_BOT_RE;
+
+function str(value: unknown, max = 255): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null;
+}
 
 export async function POST(req: NextRequest) {
   // Rate limit by IP — durable, shared across serverless instances via Upstash
@@ -68,6 +82,12 @@ export async function POST(req: NextRequest) {
     event_value,
     quote_id,
     order_id,
+    // First-party basic (NEXT_PUBLIC_ANALYTICS_FIRST_PARTY_BASIC)
+    landing_path,
+    fbclid,
+    tracking_mode,
+    // Engagement v2 (NEXT_PUBLIC_ANALYTICS_ENGAGEMENT_V2)
+    session_seconds_delta,
   } = b;
 
   const validEventTypes = ['pageview', 'heartbeat', 'engagement', 'event'];
@@ -80,19 +100,50 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
   }
 
-  // Drop bots
   const ua = req.headers.get('user-agent') ?? '';
-  if (BOT_RE.test(ua)) return NextResponse.json({ ok: true });
-
-  const supabase = createServiceClientSafe();
-  if (!supabase) return NextResponse.json({ ok: true });
-
-  const now = new Date().toISOString();
 
   // Vercel geolocation headers
   const rawCity = req.headers.get('x-vercel-ip-city');
   const city = rawCity ? decodeURIComponent(rawCity) : null;
   const country = req.headers.get('x-vercel-ip-country') ?? null;
+
+  const uaClass = classifyUserAgent(ua);
+  const countryClass = classifyCountry(country);
+
+  if (ANALYTICS_BOT_FILTER) {
+    // Bots stay out of sessions/page views (as before), but each bot pageview
+    // is recorded as a labelled visitor_events row instead of vanishing.
+    if (uaClass.isBot || BOT_RE.test(ua)) {
+      if (event_type === 'pageview') {
+        const botSupabase = createServiceClientSafe();
+        if (botSupabase) {
+          await (botSupabase as any).from('visitor_events').insert({
+            session_id,
+            event_name: 'bot_hit',
+            event_label: uaClass.botName ?? 'legacy_pattern',
+            page,
+            source: 'server',
+            event_data: {
+              bot_name: uaClass.botName ?? 'legacy_pattern',
+              user_agent: ua.slice(0, 200),
+              country: countryClass.country,
+              is_overseas: countryClass.isOverseas,
+            },
+            created_at: new Date().toISOString(),
+          });
+        }
+      }
+      return NextResponse.json({ ok: true });
+    }
+  } else if (BOT_RE.test(ua)) {
+    // Legacy behaviour: drop bots
+    return NextResponse.json({ ok: true });
+  }
+
+  const supabase = createServiceClientSafe();
+  if (!supabase) return NextResponse.json({ ok: true });
+
+  const now = new Date().toISOString();
 
   // -------------------------------------------------------------------------
   // 1. UPSERT site_visitors (live presence table — still cleaned every 10 min)
@@ -172,13 +223,56 @@ export async function POST(req: NextRequest) {
     if (insertErr) {
       // Session already exists — increment pages_visited and update last_seen
       await (supabase as any).rpc('increment_session_pages', { p_session_id: session_id, p_now: now });
+    } else if (ANALYTICS_FIRST_PARTY_BASIC || ANALYTICS_BOT_FILTER) {
+      // New session: store attribution + traffic labels that have no column
+      // of their own (fbclid, landing path, overseas/in-app flags) in the
+      // existing visitor_events.event_data JSONB. No schema change needed.
+      const meta: AnalyticsEventData = {};
+      if (ANALYTICS_FIRST_PARTY_BASIC) {
+        meta.landing_path = str(landing_path, 250);
+        meta.fbclid = str(fbclid, 255);
+        meta.referrer = str(referrer, 250);
+        meta.utm_source = str(utm_source, 120);
+        meta.utm_medium = str(utm_medium, 120);
+        meta.utm_campaign = str(utm_campaign, 120);
+        meta.utm_term = str(utm_term, 120);
+        meta.utm_content = str(utm_content, 120);
+        meta.tracking_mode = str(tracking_mode, 40);
+      }
+      if (ANALYTICS_BOT_FILTER) {
+        meta.country = countryClass.country;
+        meta.is_overseas = countryClass.isOverseas;
+        meta.is_bot = false;
+        meta.in_app_browser = uaClass.inAppBrowser;
+      }
+      await (supabase as any).from('visitor_events').insert({
+        session_id,
+        event_name: 'session_meta',
+        event_label: ANALYTICS_BOT_FILTER && countryClass.isOverseas ? 'overseas' : null,
+        page,
+        source: 'server',
+        event_data: meta,
+        created_at: now,
+      });
     }
   } else {
     await ensureSessionExists();
   }
 
+  // Engagement v2: clients send the not-yet-counted seconds explicitly, so
+  // repeated flushes (pagehide + visibilitychange + heartbeat) never
+  // double-count session time.
+  const useDelta = ANALYTICS_ENGAGEMENT_V2 && typeof session_seconds_delta === 'number' && Number.isFinite(session_seconds_delta);
+  if (useDelta && (session_seconds_delta as number) > 0) {
+    await (supabase as any).rpc('increment_session_time', {
+      p_session_id: session_id,
+      p_seconds: Math.min(Math.round(session_seconds_delta as number), 1800),
+      p_now: now,
+    });
+  }
+
   // Update total time on site when we receive engagement data
-  if ((event_type === 'engagement' || event_type === 'pageview') && typeof time_on_page === 'number' && time_on_page > 0) {
+  if (!useDelta && (event_type === 'engagement' || event_type === 'pageview') && typeof time_on_page === 'number' && time_on_page > 0) {
     await (supabase as any).rpc('increment_session_time', {
       p_session_id: session_id,
       p_seconds: Math.min(time_on_page, 1800), // cap at 30 min
@@ -225,8 +319,10 @@ export async function POST(req: NextRequest) {
       .limit(1);
   }
 
-  // Handle engagement flush (beforeunload / visibilitychange)
-  if (event_type === 'engagement') {
+  // Handle engagement flush (beforeunload / visibilitychange). With engagement
+  // v2 the 30s heartbeat also carries elapsed time + scroll depth, so Instagram
+  // in-app sessions keep a real duration even if the exit beacon is lost.
+  if (event_type === 'engagement' || (ANALYTICS_ENGAGEMENT_V2 && event_type === 'heartbeat')) {
     if (typeof time_on_page === 'number' || typeof scroll_depth === 'number') {
       await (supabase as any)
         .from('page_views')

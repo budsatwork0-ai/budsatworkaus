@@ -6,6 +6,7 @@ import {
   getClientIp,
   trackRatelimit,
 } from '@/lib/rate-limit';
+import { ANALYTICS_FUNNEL_LANDING } from '@/lib/analytics/flags';
 
 // ─── GET /api/analytics/quote-funnel?days=7|30|90|all ────────────────────────
 // Returns aggregated funnel metrics for the admin dashboard. No auth enforced
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
 
   const events: RawEvent[] = (data as RawEvent[]) ?? [];
 
-  const STAGES = [
+  const BASE_STAGES = [
     'service_selected',
     'card_expanded',
     'config_started',
@@ -48,7 +49,14 @@ export async function GET(req: NextRequest) {
     'quote_submitted',
   ] as const;
 
+  // NEXT_PUBLIC_ANALYTICS_FUNNEL_LANDING adds a first "Landed on Services"
+  // stage so visitors who leave before picking a service show up as drop-off.
+  const STAGES: readonly string[] = ANALYTICS_FUNNEL_LANDING
+    ? ['services_landed', ...BASE_STAGES]
+    : BASE_STAGES;
+
   const STAGE_LABELS: Record<string, string> = {
+    services_landed:  'Landed on Services',
     service_selected: 'Service Selected',
     card_expanded:    'Card Expanded',
     config_started:   'Config Started',
@@ -196,6 +204,11 @@ const VALID_EVENTS = new Set([
   'quote_submitted',
 ]);
 
+function isValidFunnelEvent(name: string): boolean {
+  if (name === 'services_landed') return ANALYTICS_FUNNEL_LANDING;
+  return VALID_EVENTS.has(name);
+}
+
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const { allowed } = trackRatelimit
@@ -232,7 +245,7 @@ export async function POST(req: NextRequest) {
   if (typeof session_id !== 'string' || !session_id) {
     return NextResponse.json({ error: 'Missing session_id' }, { status: 400 });
   }
-  if (typeof event_name !== 'string' || !VALID_EVENTS.has(event_name)) {
+  if (typeof event_name !== 'string' || !isValidFunnelEvent(event_name)) {
     return NextResponse.json({ error: 'Unknown event_name' }, { status: 400 });
   }
 
