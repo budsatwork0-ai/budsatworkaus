@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { Toaster, toast } from 'sonner';
 import { sendGAEvent } from '@next/third-parties/google';
 import { trackQuoteSubmitted } from '@/lib/analytics/conversions';
+import { trackMetaLead } from '@/lib/analytics/meta-pixel';
 import {
   captureLeadAttribution,
   getLeadAttribution,
@@ -2125,6 +2126,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           useBeacon: true,
         });
         trackQuoteSubmitted(effectiveTotal);
+        trackMetaLead(S.service, effectiveTotal);
         trackFunnelSubmit(quote.id, S.service ?? undefined, effectiveTotal);
         trackFunnelEvent('quote_submitted', {
           service: S.service,

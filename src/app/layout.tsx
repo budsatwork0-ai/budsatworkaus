@@ -5,6 +5,7 @@ import { ShakeFeedback } from "@/components/ShakeFeedback";
 import VisitorTracker from "@/app/ui/VisitorTracker";
 import { LocalBusinessSchema, WebsiteSchema } from "@/components/StructuredData";
 import { ConsentAwareGoogleAnalytics } from "@/components/ConsentAwareGoogleAnalytics";
+import { MetaPixel } from "@/components/MetaPixel";
 import { AnalyticsProviders } from "@/components/analytics/AnalyticsProviders";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
@@ -89,6 +90,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AnalyticsProviders>
           <SkipLinks />
           <VisitorTracker />
+          <MetaPixel />
           <main id="main-content" className="flex-1">{children}</main>
           <ShakeFeedback />
         </AnalyticsProviders>

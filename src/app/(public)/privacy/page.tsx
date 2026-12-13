@@ -2,11 +2,20 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { brand } from '../../ui/theme';
 import { ANALYTICS_FIRST_PARTY_BASIC } from '@/lib/analytics/flags';
+import { META_PIXEL_ID } from '@/lib/analytics/meta-pixel';
 
 // Shown only while NEXT_PUBLIC_ANALYTICS_FIRST_PARTY_BASIC is on, so the policy
 // always matches what the site actually does.
 const FIRST_PARTY_ANALYTICS_ITEM =
   'First-party visit statistics (no cookies): our own website records which pages are viewed, time on page, how far down a page people scroll, the page a visit started on, the referring site, and campaign tags in the link (such as UTM tags or a Facebook/Instagram ad click ID). It uses a random ID that lasts only for the current browser tab and does not include your name or contact details. We use it only to understand how people find and use our site.';
+
+// Shown only while NEXT_PUBLIC_META_PIXEL_ID is configured (the pixel itself also
+// needs the visitor to accept analytics cookies).
+const META_PIXEL_COOKIE_ITEM =
+  'Advertising and measurement cookies (Meta Pixel): if you accept the cookie banner, the Meta Pixel (Facebook and Instagram) records which pages you view and when a quote request is submitted (the type of service and quoted value only, never your name, email, phone number or address). Meta uses this to measure and improve our ads and may set its own cookies. It is not loaded if you decline.';
+
+const META_PIXEL_PROVIDER_ITEM =
+  'Meta Platforms (facebook.com) — advertising measurement via the Meta Pixel, only if you accept the cookie banner. Page views and quote-request events are sent to Meta, which may process them in the United States and other countries.';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -121,6 +130,7 @@ export default function PrivacyPolicyPage() {
             'Stripe (stripe.com) — payment processing. Stripe is PCI-DSS Level 1 certified and processes card payments on our behalf. Your card details are handled directly by Stripe. Data is stored in the United States.',
             'Supabase (supabase.com) — database and authentication. Customer records, quotes, bookings, and account credentials are stored in Supabase infrastructure hosted on AWS (United States and/or other regions).',
             'Google Analytics / GA4 (analytics.google.com) — website analytics. Anonymised usage data is transmitted to Google servers in the United States to help us understand site traffic.',
+            ...(META_PIXEL_ID ? [META_PIXEL_PROVIDER_ITEM] : []),
             'Resend (resend.com) — transactional and notification emails. Your email address and name are processed by Resend to deliver booking confirmations, receipts, and service updates. Data may be processed in the United States.',
             'Crew members and subcontractors — we share only the minimum information required (your name, address, and booking details) with the team member assigned to your job.',
           ]} />
@@ -152,6 +162,7 @@ export default function PrivacyPolicyPage() {
             'Analytics cookies (Google Analytics / GA4): help us understand how visitors interact with our site by collecting anonymised usage statistics. These cookies are only set if you accept the cookie banner.',
             'Session and authentication cookies: keep you logged in to your portal account during your session.',
             'Preference storage (localStorage): remembers your cookie consent choice and quote progress so you don\'t have to start over.',
+            ...(META_PIXEL_ID ? [META_PIXEL_COOKIE_ITEM] : []),
             ...(ANALYTICS_FIRST_PARTY_BASIC ? [FIRST_PARTY_ANALYTICS_ITEM] : []),
           ]} />
           <PolicyPara>
