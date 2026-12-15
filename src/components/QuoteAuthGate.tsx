@@ -1,17 +1,33 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { publicTheme } from '@/lib/design-system/themes';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
+/** Extra signals sent only when the Turnstile fallback is used (no token). */
+export interface GuestSubmitMeta {
+  turnstileFallback: true;
+  /** Hidden honeypot field; real people leave it empty. */
+  honeypot: string;
+  /** Milliseconds between this box appearing and the submit tap. */
+  formElapsedMs: number;
+}
+
 interface Props {
   prefillEmail: string;
-  onGuestContinue?: (token: string) => void;
+  onGuestContinue?: (token: string, meta?: GuestSubmitMeta) => void;
   className?: string;
 }
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
+
+// Turnstile backup (off unless NEXT_PUBLIC_QUOTE_TURNSTILE_FALLBACK=1). If the bot check
+// hasn't produced a token after FALLBACK_AFTER_MS, or it errors, a "Send quote" button
+// appears anyway. The server only accepts that when TURNSTILE_SOFT_FAIL=1 and the
+// honeypot / time-on-form / per-IP checks pass, and flags the quote for manual review.
+const TURNSTILE_FALLBACK = process.env.NEXT_PUBLIC_QUOTE_TURNSTILE_FALLBACK === '1';
+const FALLBACK_AFTER_MS = 10_000;
 
 const GOOGLE_ICON = (
   <svg width="15" height="15" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -29,8 +45,34 @@ export function QuoteAuthGate({ prefillEmail, onGuestContinue, className = '' }:
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fallbackReady, setFallbackReady] = useState(false);
+  const [honeypot, setHoneypot] = useState('');
+  const mountedAtRef = useRef<number>(0);
 
-  const guestBlocked = !!SITE_KEY && !turnstileToken;
+  useEffect(() => {
+    mountedAtRef.current = Date.now();
+  }, []);
+
+  useEffect(() => {
+    if (!TURNSTILE_FALLBACK || !SITE_KEY || turnstileToken) return;
+    const timer = setTimeout(() => setFallbackReady(true), FALLBACK_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [turnstileToken]);
+
+  const useFallback = TURNSTILE_FALLBACK && !!SITE_KEY && !turnstileToken && fallbackReady;
+  const guestBlocked = !!SITE_KEY && !turnstileToken && !useFallback;
+
+  const handleGuest = () => {
+    if (useFallback) {
+      onGuestContinue?.('', {
+        turnstileFallback: true,
+        honeypot,
+        formElapsedMs: mountedAtRef.current ? Date.now() - mountedAtRef.current : 0,
+      });
+      return;
+    }
+    onGuestContinue?.(turnstileToken);
+  };
 
   const handleGoogle = async () => {
     setGoogleLoading(true);
@@ -80,21 +122,44 @@ export function QuoteAuthGate({ prefillEmail, onGuestContinue, className = '' }:
             siteKey={SITE_KEY}
             onSuccess={setTurnstileToken}
             onExpire={() => setTurnstileToken('')}
+            onError={TURNSTILE_FALLBACK ? () => setFallbackReady(true) : undefined}
             options={{ theme: 'light', size: 'flexible' }}
           />
+        </div>
+      )}
+
+      {/* Honeypot — only rendered with the fallback flag on. Hidden from people and screen readers. */}
+      {TURNSTILE_FALLBACK && (
+        <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}>
+          <label>
+            Leave this field empty
+            <input
+              type="text"
+              name="company_website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+            />
+          </label>
         </div>
       )}
 
       {/* Primary — guest */}
       <button
         type="button"
-        onClick={() => onGuestContinue?.(turnstileToken)}
+        onClick={handleGuest}
         disabled={guestBlocked}
         className="mt-3 w-full py-2.5 rounded-xl text-[13.5px] font-semibold text-white transition-all hover:opacity-90 active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed"
         style={{ background: publicTheme.color.primary }}
       >
-        {guestBlocked ? 'Verifying…' : 'Submit as guest'}
+        {guestBlocked ? 'Verifying…' : useFallback ? 'Send quote' : 'Submit as guest'}
       </button>
+      {useFallback && (
+        <p className="mt-1.5 text-center text-[10.5px] leading-snug text-slate-400">
+          The security check didn&apos;t load, so we&apos;ll check your quote by hand.
+        </p>
+      )}
 
       {/* Secondary — Google */}
       <p className="mt-3 mb-1 text-center text-[10.5px] text-slate-400">

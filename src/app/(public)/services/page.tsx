@@ -102,6 +102,8 @@ import { useRouteResult } from './lib/hooks/useRouteResult';
 
 // Extracted modules - Shared UI Components
 import { Tile, glassCard, CommSqmSlider, NumberStepper } from './components/shared/UIComponents';
+import { SERVICES_REFRESH, RefreshServiceTile, ServicesTrustStrip, RefreshStepper, REFRESH_FALLBACK_DETAIL } from './components/shared/ServicesRefresh';
+import type { GuestSubmitMeta } from '@/components/QuoteAuthGate';
 import { type ScopeCardProps, type RouteSlot, type LaundrySlot } from './components/shared/ScopeCard.types';
 import { ScopeCard } from './components/shared/ScopeCard';
 import { ALL_CARDS_SHELL, COMMERCIAL_GROUP, ONE_CARD_PER_SERVICE, CARD_GROUPS, PREMIUM_UI, PREMIUM_FONT, SIMPLE_YARD, YARD_FULLSCREEN_DRAW } from './components/shared/simple-cards';
@@ -1217,6 +1219,14 @@ function ServicesPageContent() {
     set('step', n);
   };
 
+  // SERVICES_REFRESH: no card looks pre-selected on a fresh visit. A card only shows as
+  // selected once a service has actually been chosen (tile tap, ?service= deep link,
+  // rebook or a resumed session all move the wizard past step 1).
+  const [refreshPicked, setRefreshPicked] = useState(false);
+  useEffect(() => {
+    if (SERVICES_REFRESH && S.step >= 2) setRefreshPicked(true);
+  }, [S.step]);
+
   const selectService = (svc: ServiceType) => {
     trackQuoteEvent('service_selected', { service: svc, context: S.context });
     trackFunnelEvent('service_selected', { service: svc, context: S.context });
@@ -1945,7 +1955,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
    UI
    ========================= */
 
-  const handleSubmitQuote = async (isGuest = false, guestToken = '') => {
+  const handleSubmitQuote = async (isGuest = false, guestToken = '', guestMeta?: GuestSubmitMeta) => {
     const normalisedPhone = S.phone.replace(/\D+/g, '').replace(/^61/, '0');
     const ndisForwardEmail = S.ndisForwardEmail.trim().toLowerCase();
     const hasValidNdisForwardEmail =
@@ -2047,6 +2057,15 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           referrer: attribution?.referrer ?? null,
           landing_path: attribution?.landing_path ?? null,
           ...(isGuest && guestToken ? { turnstileToken: guestToken } : {}),
+          // Turnstile fallback (NEXT_PUBLIC_QUOTE_TURNSTILE_FALLBACK): only sent when the
+          // bot check never produced a token. The server decides whether to accept it.
+          ...(isGuest && !guestToken && guestMeta
+            ? {
+                turnstile_fallback: true,
+                hp_company_website: guestMeta.honeypot,
+                form_elapsed_ms: guestMeta.formElapsedMs,
+              }
+            : {}),
           ...(quoteLeadId ? { lead_id: quoteLeadId, lead_src: quoteLeadSource } : {}),
           submitted_total: effectiveTotal,
           total: effectiveTotal,
@@ -2310,8 +2329,12 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               <div>
                   <h1 className={PREMIUM_UI ? "text-[34px] md:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-slate-900" : "text-4xl md:text-5xl font-semibold tracking-tight text-slate-900"}>What can we help with today?</h1>
                   <p className={PREMIUM_UI ? "mt-3 text-slate-500 text-[17px] tracking-[-0.01em]" : "mt-2 text-slate-500 text-base"}>Choose a service and we&apos;ll build a clear quote with you.</p>
+                  {SERVICES_REFRESH && S.step === 1 && (
+                    <ServicesTrustStrip items={['Local to Logan & South Brisbane', 'Free quote in about 2 minutes']} />
+                  )}
               </div>
               {/* Step progress indicator */}
+              {SERVICES_REFRESH ? <RefreshStepper step={S.step} /> : (
               <div className="flex items-center gap-3 mt-6 select-none" aria-label="Quote progress">
                 {([
                   { n: 1, label: 'Choose' },
@@ -2364,6 +2387,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   );
                 })}
               </div>
+              )}
             </section>
             <div className="grid gap-6">
               <div className="space-y-8">
@@ -2570,6 +2594,22 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                         .filter((s) => ALLOWED_SERVICES_BY_CONTEXT[S.context].includes(s.key))
                         .map((s) => {
                           const isActive = S.service === s.key;
+                          if (SERVICES_REFRESH) {
+                            return (
+                              <RefreshServiceTile
+                                key={s.key}
+                                active={isActive && refreshPicked}
+                                onClick={() => selectService(s.key)}
+                                title={s.label}
+                                subtitle={s.subtitle}
+                                icon={s.icon}
+                                // "From" prices in SERVICES are the current home prices; other
+                                // contexts are quoted differently, so they get a non-price line.
+                                detail={S.context === 'home' ? 'From ' + s.from : REFRESH_FALLBACK_DETAIL}
+                                variant={tileVariant}
+                              />
+                            );
+                          }
                           return (
                             <Tile
                               key={s.key}
@@ -2587,6 +2627,18 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     </div>
                   );
                 })()}
+
+                {/* SERVICES_REFRESH: the helper sits in the flow under the cards, so it never covers one. */}
+                {SERVICES_REFRESH && (
+                  <div className="mt-6 flex justify-center">
+                    <QuoteAssistantTrigger
+                      inline
+                      onOpen={assistant.handlers.onOpen}
+                      visible={!assistant.open && !assistant.dismissed && !(PREMIUM_UI && S.context === 'ndis')}
+                      context={S.context}
+                    />
+                  </div>
+                )}
 
               </section>
             </>
@@ -4917,7 +4969,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   <div id="step3-submit-btn" className="mt-4 space-y-2">
                     <QuoteAuthGate
                       prefillEmail={S.email}
-                      onGuestContinue={(token) => void handleSubmitQuote(true, token)}
+                      onGuestContinue={(token, meta) => void handleSubmitQuote(true, token, meta)}
                     />
                     {/* Back button — same wording/styling as the authed branch
                         so guest users have an obvious way to return to Step 2
@@ -5034,7 +5086,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 
 {/* Live orders strip — positioned further down, visible after completing the flow */}
 {!isNdisContext && S.service !== 'yard' && (
-  <section className="mt-20 mb-16">
+  <section className={SERVICES_REFRESH ? 'mt-16 mb-16 pt-2 pb-28 sm:pb-24' : 'mt-20 mb-16'}>
     <LiveOrdersStrip />
   </section>
 )}
@@ -5349,7 +5401,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
       {/* Quote Assistant — floating trigger + slide-in panel */}
       <QuoteAssistantTrigger
         onOpen={assistant.handlers.onOpen}
-        visible={!assistant.open && !assistant.dismissed && !hasInteractedStep2 && S.step === 1 && !(PREMIUM_UI && S.context === 'ndis')}
+        visible={!SERVICES_REFRESH && !assistant.open && !assistant.dismissed && !hasInteractedStep2 && S.step === 1 && !(PREMIUM_UI && S.context === 'ndis')}
         context={S.context}
       />
       <QuoteAssistantPanel assistant={assistant} />

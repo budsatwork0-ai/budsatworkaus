@@ -23,6 +23,8 @@ export const ipRatelimit = createLimiter(5, '15 m');
 export const emailRatelimit = createLimiter(3, '1 h');
 // 10 quote submissions per IP per 15 minutes
 export const quoteSubmitRatelimit = createLimiter(10, '15 m');
+// 3 token-less (Turnstile soft-fail) quote submissions per IP per hour.
+export const quoteSoftFailRatelimit = createLimiter(3, '1 h');
 // 5 confirmation-email resends per IP per 15 minutes
 export const resendIpRatelimit = createLimiter(5, '15 m');
 // 3 confirmation-email resends per email per 15 minutes
