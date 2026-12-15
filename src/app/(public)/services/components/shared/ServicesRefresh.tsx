@@ -16,6 +16,14 @@ export const SERVICES_REFRESH = process.env.NEXT_PUBLIC_SERVICES_REFRESH === '1'
 /** Short non-price line used when a card has no current "From" price. */
 export const REFRESH_FALLBACK_DETAIL = 'Free quote, no obligation';
 
+// Soft brand-green tints (mixed from the brand accent with a light mint so they read green, not grey).
+const MINT_CIRCLE = 'color-mix(in srgb, var(--accent) 8%, #e3f4ea)';
+const MINT_CIRCLE_ACTIVE = 'color-mix(in srgb, var(--accent) 14%, #d2ecdc)';
+const MINT_CARD = 'linear-gradient(180deg, #ffffff 0%, #f3faf6 100%)';
+const MINT_CARD_ACTIVE = 'color-mix(in srgb, var(--accent) 5%, #eef8f2)';
+const MINT_BORDER = '#d5e8dc';
+const MINT_PILL = '#e6f4ec';
+
 const CheckGlyph = ({ size = 10 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M20 6L9 17l-5-5" />
@@ -66,10 +74,8 @@ export function RefreshServiceTile({
           : 'border shadow-[0_2px_10px_rgba(15,61,46,0.05)] hover:-translate-y-0.5 hover:shadow-[0_10px_26px_rgba(15,61,46,0.12)]'
       )}
       style={{
-        borderColor: active ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 14%, #e5e7eb)',
-        background: active
-          ? 'color-mix(in srgb, var(--accent) 8%, #fff)'
-          : 'linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--accent) 4%, #fff) 100%)',
+        borderColor: active ? 'var(--accent)' : MINT_BORDER,
+        background: active ? MINT_CARD_ACTIVE : MINT_CARD,
       }}
     >
       {/* Selected tick */}
@@ -94,9 +100,7 @@ export function RefreshServiceTile({
         )}
         style={{
           color: 'var(--accent)',
-          background: active
-            ? 'color-mix(in srgb, var(--accent) 18%, #fff)'
-            : 'color-mix(in srgb, var(--accent) 10%, #fff)',
+          background: active ? MINT_CIRCLE_ACTIVE : MINT_CIRCLE,
         }}
       >
         {icon}
@@ -115,7 +119,7 @@ export function RefreshServiceTile({
       <span className="mt-auto flex w-full flex-col gap-2 pt-3">
         <span
           className="block border-t pt-2.5 text-[12px] font-semibold leading-tight sm:text-[13px]"
-          style={{ color: 'var(--accent)', borderColor: 'color-mix(in srgb, var(--accent) 12%, transparent)' }}
+          style={{ color: 'var(--accent)', borderColor: MINT_BORDER }}
           data-refresh-detail=""
         >
           {detail}
@@ -129,7 +133,7 @@ export function RefreshServiceTile({
           style={
             active
               ? { background: 'var(--accent)' }
-              : { color: 'var(--accent)', background: 'color-mix(in srgb, var(--accent) 9%, #fff)' }
+              : { color: 'var(--accent)', background: MINT_PILL }
           }
         >
           {active ? (
@@ -152,14 +156,14 @@ export function RefreshServiceTile({
 /** Trust strip shown under the subheading. Only claims that are true today — no ratings, no insurance, no pay claims. */
 export function ServicesTrustStrip({ items }: { items: string[] }) {
   return (
-    <ul className="mt-4 flex flex-wrap gap-2" aria-label="Why book with us">
+    <ul className="mt-4 flex flex-wrap gap-1.5 sm:gap-2" aria-label="Why book with us">
       {items.map((text) => (
         <li
           key={text}
-          className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium text-slate-700"
+          className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium text-slate-700 sm:px-3 sm:py-1.5 sm:text-[12.5px]"
           style={{
-            borderColor: 'color-mix(in srgb, var(--accent) 16%, #e5e7eb)',
-            background: 'color-mix(in srgb, var(--accent) 5%, #fff)',
+            borderColor: MINT_BORDER,
+            background: '#f1f9f4',
           }}
         >
           <span
@@ -184,7 +188,7 @@ export function RefreshStepper({ step }: { step: number }) {
     { n: 3, label: 'Your details' },
   ] as const;
   return (
-    <ol className="mt-6 flex select-none items-center gap-2 sm:gap-3" aria-label="Quote progress">
+    <ol className="mt-6 flex select-none items-center gap-1.5 sm:gap-3" aria-label="Quote progress">
       {steps.map(({ n, label }, i) => {
         const done = step > n;
         const active = step === n;
@@ -193,13 +197,13 @@ export function RefreshStepper({ step }: { step: number }) {
             {i > 0 && (
               <li
                 aria-hidden="true"
-                className="h-[2px] min-w-3 flex-1 rounded-full transition-colors duration-300"
+                className="h-[2px] min-w-2 flex-1 rounded-full transition-colors duration-300"
                 style={{ background: done || active ? 'var(--accent)' : '#cbd5e1' }}
               />
             )}
-            <li className="flex shrink-0 items-center gap-1.5 sm:gap-2" aria-current={active ? 'step' : undefined}>
+            <li className="flex shrink-0 items-center gap-1 sm:gap-2" aria-current={active ? 'step' : undefined}>
               <span
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-bold transition-all duration-200"
+                className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold transition-all duration-200 sm:h-7 sm:w-7 sm:text-[13px]"
                 style={{
                   background: active || done ? 'var(--accent)' : '#fff',
                   color: active || done ? '#fff' : '#475569',
@@ -210,7 +214,7 @@ export function RefreshStepper({ step }: { step: number }) {
                 {done ? <CheckGlyph size={11} /> : n}
               </span>
               <span
-                className="whitespace-nowrap text-[13px] sm:text-[14px]"
+                className="whitespace-nowrap text-[12px] sm:text-[14px]"
                 style={{ fontWeight: active ? 700 : 500, color: active ? 'var(--accent)' : done ? '#334155' : '#64748b' }}
               >
                 {label}
