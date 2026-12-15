@@ -7,6 +7,13 @@ import { computeScopeCardState } from '../../lib/scope-card-state';
 import { PREMIUM_UI, PREMIUM_FONT, SIMPLE_SERVICE_CARDS, MENU_SERVICE_CARDS, CARD_PHOTOS, CARD_LINES, ALL_CARDS_SHELL, CARD_ICONS } from './simple-cards';
 import { calculateServicePrice } from '../../lib/estimation';
 import { glassCard } from './UIComponents';
+import { SERVICES_REFRESH } from './ServicesRefresh';
+
+/** SERVICES_REFRESH: the 300x400 card photos look soft on phones; use the existing full-size versions (1200x1600). */
+const HD_CARD_PHOTOS: Record<string, string> = {
+  '/images/window-clean-after.webp': '/images/window-clean-after-hd.webp',
+  '/images/window-clean-before.webp': '/images/window-clean-before-hd.webp',
+};
 import { ChecklistSection } from './ChecklistSection';
 import { ServiceDetailRouter } from './ServiceDetailRouter';
 import { type ScopeCardProps, scopeCardPropsAreEqual } from './ScopeCard.types';
@@ -101,7 +108,13 @@ export const ScopeCard = React.memo(function ScopeCard({
             <div className={cls("relative w-full overflow-hidden", ALL_CARDS_SHELL && !photo ? "bg-gradient-to-br from-emerald-50/80 to-slate-50" : "bg-gradient-to-br from-emerald-50 to-emerald-100", PREMIUM_UI ? (ALL_CARDS_SHELL && !photo ? "h-36 rounded-t-[24px]" : "h-48 rounded-t-[24px]") : "h-32")}>
               {photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={photo} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <img
+                  src={SERVICES_REFRESH ? (HD_CARD_PHOTOS[photo] ?? photo) : photo}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className={SERVICES_REFRESH ? 'h-full w-full object-cover object-[50%_45%]' : 'h-full w-full object-cover'}
+                />
               ) : (
 ALL_CARDS_SHELL ? (
                 <div className="flex h-full w-full items-center justify-center">

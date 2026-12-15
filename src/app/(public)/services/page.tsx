@@ -104,6 +104,7 @@ import { useRouteResult } from './lib/hooks/useRouteResult';
 import { Tile, glassCard, CommSqmSlider, NumberStepper } from './components/shared/UIComponents';
 import { SERVICES_REFRESH, RefreshServiceTile, ServicesTrustStrip, RefreshStepper, REFRESH_FALLBACK_DETAIL } from './components/shared/ServicesRefresh';
 import type { GuestSubmitMeta } from '@/components/QuoteAuthGate';
+import { ServiceCarousel, ServiceSlidePreview } from './components/shared/ServiceCarousel';
 import { type ScopeCardProps, type RouteSlot, type LaundrySlot } from './components/shared/ScopeCard.types';
 import { ScopeCard } from './components/shared/ScopeCard';
 import { ALL_CARDS_SHELL, COMMERCIAL_GROUP, ONE_CARD_PER_SERVICE, CARD_GROUPS, PREMIUM_UI, PREMIUM_FONT, SIMPLE_YARD, YARD_FULLSCREEN_DRAW } from './components/shared/simple-cards';
@@ -2307,7 +2308,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           className={cls(
             'relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8 overflow-x-hidden',
             compactYardTop ? 'pt-0 pb-10' : 'py-10',
-            !yardActive && S.step >= 2 ? 'pb-[12rem]' : ''
+            !yardActive && S.step >= 2 ? (SERVICES_REFRESH && S.step === 2 ? 'pb-10' : 'pb-[12rem]') : ''
           )}
         >
           <div className="relative">
@@ -2588,8 +2589,36 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       ? 'grid-cols-1 sm:grid-cols-3'
                       : 'grid-cols-2 sm:grid-cols-3';
                   const tileVariant = isNdisContext || isCommercialContext ? 'feature' : 'default';
+                  const refreshTiles = SERVICES
+                    .filter((s) => ALLOWED_SERVICES_BY_CONTEXT[S.context].includes(s.key))
+                    .map((s) => (
+                      <RefreshServiceTile
+                        key={s.key}
+                        active={S.service === s.key && refreshPicked}
+                        onClick={() => selectService(s.key)}
+                        title={s.label}
+                        subtitle={s.subtitle}
+                        icon={s.icon}
+                        detail={S.context === 'home' ? 'From ' + s.from : REFRESH_FALLBACK_DETAIL}
+                        variant={tileVariant}
+                      />
+                    ));
                   return (
-                    <div className={cls('grid gap-3.5', gridClass)}>
+                    <>
+                    {SERVICES_REFRESH && (
+                      <div className="sm:hidden">
+                        <ServiceCarousel
+                          mode="browse"
+                          ariaLabel="Services"
+                          items={SERVICES.filter((s) => ALLOWED_SERVICES_BY_CONTEXT[S.context].includes(s.key)).map((s) => ({ key: s.key, label: s.label, icon: s.icon }))}
+                          activeKey=""
+                          onChange={() => {}}
+                          slideClassName="w-[78%]"
+                          renderSlide={(key) => refreshTiles.find((t) => t.key === key) ?? null}
+                        />
+                      </div>
+                    )}
+                    <div className={cls('grid gap-3.5', gridClass, SERVICES_REFRESH && 'max-sm:hidden')}>
                       {SERVICES
                         .filter((s) => ALLOWED_SERVICES_BY_CONTEXT[S.context].includes(s.key))
                         .map((s) => {
@@ -2625,6 +2654,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                           );
                         })}
                     </div>
+                    </>
                   );
                 })()}
 
@@ -4000,7 +4030,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           </div>
         ) : null;
 
-        return (
+        const step2Content = (
           <>
             <h2 id="step2-heading" className="sr-only">Step 2: Pick what you need</h2>
 
@@ -4185,6 +4215,68 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 <div className="space-y-6">{step2Body}</div>
               </section>
             )}
+          </>
+        );
+
+        if (!SERVICES_REFRESH) return step2Content;
+
+        // SERVICES_REFRESH step 2: swipe across services. The current service shows its real
+        // cards; neighbouring slides preview the other services. Settling on a slide (or
+        // tapping a tab, dot or arrow) switches the service and stays on step 2.
+        const carouselServices = SERVICES.filter((sv) => ALLOWED_SERVICES_BY_CONTEXT[S.context].includes(sv.key));
+        const switchServiceInPlace = (svc: ServiceType) => {
+          if (svc === S.service) return;
+          trackQuoteEvent('service_selected', { service: svc, context: S.context });
+          trackFunnelEvent('service_selected', { service: svc, context: S.context });
+          const defaultScope =
+            svc === 'dump' ? 'dump_runs' :
+            svc === 'windows' ? 'windows_full' :
+            svc === 'yard' ? 'yard_mow' :
+            svc === 'auto' ? 'auto_express' :
+            svc === 'laundry_sneakers' ? 'laundry' :
+            'general';
+          dispatch({ type: 'merge', value: { service: svc, scope: defaultScope, step: 2 } });
+          setActiveServiceId(null);
+          setHasInteractedStep2(false);
+          if (svc === 'windows') {
+            set('winStoreys', 1);
+            set('winRows', [
+              { int: 12, ext: 12, tracks: 12, screens: S.context === 'commercial' ? 0 : 12, label: 'Ground' },
+            ]);
+          }
+          if (svc === 'cleaning' && S.context === 'commercial' && !S.commercialCleaningType) {
+            set('commercialCleaningType', 'office');
+          }
+        };
+        return (
+          <>
+            <ServiceCarousel
+              ariaLabel="Services"
+              showTabs
+              items={carouselServices.map((sv) => ({ key: sv.key, label: sv.label, icon: sv.icon, from: S.context === 'home' ? sv.from : undefined }))}
+              activeKey={S.service ?? ''}
+              onChange={(key) => switchServiceInPlace(key as ServiceType)}
+              renderSlide={(key, isActive) => {
+                if (isActive) return step2Content;
+                const sv = carouselServices.find((x) => x.key === key);
+                if (!sv) return null;
+                return (
+                  <ServiceSlidePreview
+                    item={{ key: sv.key, label: sv.label, icon: sv.icon, from: S.context === 'home' ? sv.from : undefined }}
+                    onOpen={() => switchServiceInPlace(sv.key)}
+                  />
+                );
+              }}
+            />
+            <div className="mt-4 flex justify-center">
+              <button
+                type="button"
+                onClick={() => goToStep(1)}
+                className="text-[13px] font-medium text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-700"
+              >
+                Change service
+              </button>
+            </div>
           </>
         );
       })()}</Step2ErrorBoundary>}
@@ -5093,7 +5185,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 
 {/* Spacer for sticky footers */}
 {(S.step === 2 || S.step === 3) && (
-  <div className={S.service === 'yard' && S.step === 2 ? 'h-48 md:h-36' : 'h-32 md:h-36'} />
+  <div className={SERVICES_REFRESH && S.step === 2 ? 'h-8' : S.service === 'yard' && S.step === 2 ? 'h-48 md:h-36' : 'h-32 md:h-36'} />
 )}
 
 {/* ── Sticky quote-summary bar — STEP 3 (mobile-only: sidebar covers desktop) ── */}
@@ -5146,7 +5238,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 )}
 
 {/* Sticky footer for STEP 2 */}
-{S.service !== 'yard' && S.step === 2 && (
+{S.service !== 'yard' && S.step === 2 && !SERVICES_REFRESH && (
   <div
     className="fixed left-0 right-0 pointer-events-none z-40"
     style={{ bottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}
@@ -5231,7 +5323,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
   </div>
 )}
 
-{S.service === 'yard' && S.step === 2 && !isDesktop && (() => {
+{S.service === 'yard' && S.step === 2 && !isDesktop && !SERVICES_REFRESH && (() => {
   const zones = S.yardPolygon ?? [];
   const polygonReady = zones.some((z: any[]) => z.length >= 3);
   const ndisYardAddressReady = !isNdisContext || S.address.trim().length > 0;
