@@ -123,7 +123,7 @@ export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaL
       data-hide-slide-headings={hideSlideHeadings ? '' : undefined}
     >
       {hideSlideHeadings && (
-        <style>{'[data-hide-slide-headings] [data-carousel-slide] h3{display:none}'}</style>
+        <style>{'[data-hide-slide-headings] [data-carousel-slide] h3{display:none}[data-hide-slide-headings] [data-carousel-slide] h3+p{display:none}[data-hide-slide-headings] [data-carousel-slide] h3+p+div{margin-top:0}'}</style>
       )}
       {showTabs && (
         <div className="mb-3 flex items-center gap-2">

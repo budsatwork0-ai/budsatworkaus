@@ -158,7 +158,7 @@ ALL_CARDS_SHELL ? (
               <div id={labelId} className={PREMIUM_UI ? "text-[22px] font-semibold leading-tight tracking-[-0.02em] text-slate-900" : "text-lg font-bold leading-tight tracking-tight text-slate-900"}>
                 {titleCase(sc.label)}
               </div>
-              {!!line && <p id={hookId} className={PREMIUM_UI ? "mt-1 text-[15px] text-slate-500 line-clamp-1" : "mt-0.5 text-sm text-slate-600 line-clamp-1"}>{line}</p>}
+              {!!line && <p id={hookId} className={PREMIUM_UI ? (SERVICES_REFRESH ? "mt-1 text-[15px] text-slate-500" : "mt-1 text-[15px] text-slate-500 line-clamp-1") : "mt-0.5 text-sm text-slate-600 line-clamp-1"}>{line}</p>}
               {!!meta && (
                 <p className={PREMIUM_UI ? "mt-2 text-[15px] font-medium text-slate-900" : "mt-1.5 text-sm font-semibold text-emerald-800"} style={{ fontVariantNumeric: 'tabular-nums' }}>{meta}</p>
               )}
