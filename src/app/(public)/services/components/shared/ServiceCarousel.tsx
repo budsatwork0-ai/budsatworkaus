@@ -36,6 +36,8 @@ type Props = {
   mode?: 'change' | 'browse';
   /** Slide width classes for browse mode (step 1 tiles are narrower). */
   slideClassName?: string;
+  /** Step 2: the step heading is rendered above the carousel, so hide the copy inside each slide. */
+  hideSlideHeadings?: boolean;
 };
 
 const Arrow = ({ dir }: { dir: 'left' | 'right' }) => (
@@ -44,7 +46,7 @@ const Arrow = ({ dir }: { dir: 'left' | 'right' }) => (
   </svg>
 );
 
-export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaLabel, showTabs = false, className = '', mode = 'change', slideClassName }: Props) {
+export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaLabel, showTabs = false, className = '', mode = 'change', slideClassName, hideSlideHeadings = false }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const programmatic = useRef(false);
@@ -55,6 +57,7 @@ export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaL
   const slideLeft = (track: HTMLDivElement, idx: number) => {
     const slide = track.children[idx] as HTMLElement | undefined;
     if (!slide) return 0;
+    if (browse) return slide.offsetLeft - 32;
     return slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2;
   };
 
@@ -111,7 +114,17 @@ export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaL
   };
 
   return (
-    <div className={className} role="region" aria-roledescription="carousel" aria-label={ariaLabel} data-service-carousel="">
+    <div
+      className={className}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={ariaLabel}
+      data-service-carousel=""
+      data-hide-slide-headings={hideSlideHeadings ? '' : undefined}
+    >
+      {hideSlideHeadings && (
+        <style>{'[data-hide-slide-headings] [data-carousel-slide] h3{display:none}'}</style>
+      )}
       {showTabs && (
         <div className="mb-3 flex items-center gap-2">
           <button
@@ -161,7 +174,7 @@ export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaL
         onScroll={onScroll}
         onKeyDown={onKeyDown}
         tabIndex={0}
-        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 sm:-mx-6 sm:px-6 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={'-mx-4 flex snap-x snap-mandatory' + (browse ? ' scroll-pl-8 [&>*]:snap-start' : '') + ' gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 sm:-mx-6 sm:px-6 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'}
         style={{ scrollPaddingInline: '16px', WebkitOverflowScrolling: 'touch' }}
       >
         {items.map((it, i) => {

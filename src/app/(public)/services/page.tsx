@@ -4250,8 +4250,19 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
         };
         return (
           <>
+            {S.service !== 'yard' && (
+              <div className="mb-4">
+                <h3 className="text-[26px] md:text-3xl font-semibold tracking-[-0.025em] text-slate-900">
+                  What do you need done?
+                </h3>
+                <p className="mt-1.5 text-[15px] text-slate-500">
+                  Pick the closest option — you can fine-tune the details before you submit.
+                </p>
+              </div>
+            )}
             <ServiceCarousel
               ariaLabel="Services"
+              hideSlideHeadings={S.service !== 'yard'}
               showTabs
               items={carouselServices.map((sv) => ({ key: sv.key, label: sv.label, icon: sv.icon, from: S.context === 'home' ? sv.from : undefined }))}
               activeKey={S.service ?? ''}
