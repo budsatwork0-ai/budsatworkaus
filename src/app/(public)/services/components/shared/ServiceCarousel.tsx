@@ -38,6 +38,8 @@ type Props = {
   slideClassName?: string;
   /** Step 2: the step heading is rendered above the carousel, so hide the copy inside each slide. */
   hideSlideHeadings?: boolean;
+  /** v3: render only the tab row + arrows; the slides are rendered by the caller. */
+  tabsOnly?: boolean;
 };
 
 const Arrow = ({ dir }: { dir: 'left' | 'right' }) => (
@@ -46,7 +48,7 @@ const Arrow = ({ dir }: { dir: 'left' | 'right' }) => (
   </svg>
 );
 
-export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaLabel, showTabs = false, className = '', mode = 'change', slideClassName, hideSlideHeadings = false }: Props) {
+export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaLabel, showTabs = false, className = '', mode = 'change', slideClassName, hideSlideHeadings = false, tabsOnly = false }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const programmatic = useRef(false);
@@ -169,6 +171,7 @@ export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaL
         </div>
       )}
 
+      {!tabsOnly && (
       <div
         ref={trackRef}
         onScroll={onScroll}
@@ -200,7 +203,9 @@ export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaL
         })}
       </div>
 
-      {items.length > 1 && (
+      )}
+
+      {!tabsOnly && items.length > 1 && (
         <div className={'mt-2 flex items-center justify-center gap-1.5' + (browse ? '' : ' md:hidden')} role="tablist" aria-label="Choose a service">
           {items.map((it, i) => {
             const on = i === visibleIndex;

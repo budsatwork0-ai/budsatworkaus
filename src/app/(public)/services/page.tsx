@@ -105,6 +105,7 @@ import { Tile, glassCard, CommSqmSlider, NumberStepper } from './components/shar
 import { SERVICES_REFRESH, RefreshServiceTile, ServicesTrustStrip, RefreshStepper, REFRESH_FALLBACK_DETAIL } from './components/shared/ServicesRefresh';
 import type { GuestSubmitMeta } from '@/components/QuoteAuthGate';
 import { ServiceCarousel, ServiceSlidePreview } from './components/shared/ServiceCarousel';
+import { CardCarousel } from './components/shared/CardCarousel';
 import { type ScopeCardProps, type RouteSlot, type LaundrySlot } from './components/shared/ScopeCard.types';
 import { ScopeCard } from './components/shared/ScopeCard';
 import { ALL_CARDS_SHELL, COMMERCIAL_GROUP, ONE_CARD_PER_SERVICE, CARD_GROUPS, PREMIUM_UI, PREMIUM_FONT, SIMPLE_YARD, YARD_FULLSCREEN_DRAW } from './components/shared/simple-cards';
@@ -2606,7 +2607,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   return (
                     <>
                     {SERVICES_REFRESH && (
-                      <div className="sm:hidden">
+                      <div className={isNdisContext ? 'xl:hidden' : 'sm:hidden'}>
                         <ServiceCarousel
                           mode="browse"
                           ariaLabel="Services"
@@ -2618,7 +2619,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                         />
                       </div>
                     )}
-                    <div className={cls('grid gap-3.5', gridClass, SERVICES_REFRESH && 'max-sm:hidden')}>
+                    <div className={cls('grid gap-3.5', gridClass, SERVICES_REFRESH && (isNdisContext ? 'max-xl:hidden' : 'max-sm:hidden'))}>
                       {SERVICES
                         .filter((s) => ALLOWED_SERVICES_BY_CONTEXT[S.context].includes(s.key))
                         .map((s) => {
@@ -3499,7 +3500,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       'space-y-6',
                       !(S.service === 'yard' && isDesktop) && 'mt-4'
                     )}>
-                      <div className={cls('grid gap-4 md:gap-5', mapVisible ? 'grid-cols-1' : 'md:grid-cols-2')}>
+                      <div className={cls(SERVICES_REFRESH ? '' : cls('grid gap-4 md:gap-5', mapVisible ? 'grid-cols-1' : 'md:grid-cols-2'))}>
                         {(() => {
                           const rawScopes =
                             S.service === 'cleaning'
@@ -3617,9 +3618,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                           };
 
                           const nonHelperScopes = scopes.filter((s) => !s.helper);
-                          return (
-                            <>
-                              {scopes.map((sc, idx) => {
+                          const renderedCards = scopes.map((sc, idx) => {
                                 const nonHelperIndex = sc.helper ? -1 : nonHelperScopes.indexOf(sc);
                                 // Disable spanning for yard service when map is visible to keep cards equal width
                                 const shouldSpan =
@@ -3628,9 +3627,23 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                                   nonHelperScopes.length % 2 === 1 &&
                                   nonHelperIndex === nonHelperScopes.length - 1;
                                 return renderCard(sc, idx, scopes.length, shouldSpan);
-                              })}
-                            </>
-                          );
+                              });
+                          if (SERVICES_REFRESH && renderedCards.length > 1) {
+                            // v3: stacked option cards become one swipe row.
+                            const selIdx = renderedCards.findIndex((c) => React.isValidElement(c) && (c.key === S.scope || (S.context === 'commercial' && c.key === S.commercialCleaningType)));
+                            return (
+                              <CardCarousel
+                                ariaLabel="Options"
+                                focusKey={selIdx > 0 ? renderedCards[selIdx].key ?? undefined : undefined}
+                                slides={renderedCards.map((c, i) => ({
+                                  key: (React.isValidElement(c) && c.key) || String(i),
+                                  label: String(scopes[i]?.label ?? 'Option ' + (i + 1)),
+                                  node: c,
+                                }))}
+                              />
+                            );
+                          }
+                          return <>{renderedCards}</>;
                         })()}
                       </div>
 
@@ -4224,6 +4237,13 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
         // cards; neighbouring slides preview the other services. Settling on a slide (or
         // tapping a tab, dot or arrow) switches the service and stays on step 2.
         const carouselServices = SERVICES.filter((sv) => ALLOWED_SERVICES_BY_CONTEXT[S.context].includes(sv.key));
+        // v3: services whose step 2 shows several option cards; those cards get their own swipe row,
+        // so the service slide is full width (service tabs / arrows still switch service).
+        const refreshMultiCard =
+          (S.service === 'cleaning' && S.context !== 'commercial') ||
+          S.service === 'dump' ||
+          S.service === 'laundry_sneakers' ||
+          (S.service === 'yard' && isDesktop && !isNdisContext);
         const switchServiceInPlace = (svc: ServiceType) => {
           if (svc === S.service) return;
           trackQuoteEvent('service_selected', { service: svc, context: S.context });
@@ -4264,6 +4284,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               ariaLabel="Services"
               hideSlideHeadings={S.service !== 'yard'}
               showTabs
+              slideClassName={refreshMultiCard ? 'w-full' : undefined}
               items={carouselServices.map((sv) => ({ key: sv.key, label: sv.label, icon: sv.icon, from: S.context === 'home' ? sv.from : undefined }))}
               activeKey={S.service ?? ''}
               onChange={(key) => switchServiceInPlace(key as ServiceType)}
