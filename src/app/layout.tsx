@@ -9,6 +9,13 @@ import { MetaPixel } from "@/components/MetaPixel";
 import { AnalyticsProviders } from "@/components/analytics/AnalyticsProviders";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import {
+  REFRESH_HOME_KEYWORDS,
+  REFRESH_META_DESCRIPTION,
+  REFRESH_ROOT_OG,
+  REFRESH_ROOT_TWITTER,
+  SERVICES_REFRESH,
+} from "@/app/ui/home/services-refresh-copy";
 
 // Modern font: Inter site-wide. Set false to go back to the old Arial body font.
 const MODERN_FONT = true;
@@ -25,8 +32,12 @@ export const metadata: Metadata = {
     default: 'Buds At Work | Local Home & Property Services in Logan & South Brisbane',
     template: '%s | Buds At Work',
   },
-  description: 'Quote-first local services in Logan & South Brisbane: home cleaning, window cleaning, yard care, dump runs, car detailing, and NDIS-friendly support.',
-  keywords: ['home cleaning', 'window cleaning', 'yard care', 'dump runs', 'car detailing', 'Logan', 'South Brisbane', 'NDIS services', 'local services', 'property maintenance'],
+  description: SERVICES_REFRESH
+    ? REFRESH_META_DESCRIPTION
+    : 'Quote-first local services in Logan & South Brisbane: home cleaning, window cleaning, yard care, dump runs, car detailing, and NDIS-friendly support.',
+  keywords: SERVICES_REFRESH
+    ? [...REFRESH_HOME_KEYWORDS]
+    : ['home cleaning', 'window cleaning', 'yard care', 'dump runs', 'car detailing', 'Logan', 'South Brisbane', 'NDIS services', 'local services', 'property maintenance'],
   authors: [{ name: 'Buds At Work' }],
   creator: 'Buds At Work',
   publisher: 'Buds At Work',
@@ -41,7 +52,9 @@ export const metadata: Metadata = {
     url: 'https://budsatwork.com',
     siteName: 'Buds At Work',
     title: 'Buds At Work | Local Home & Property Services',
-    description: 'Quote-first local services: home cleaning, window cleaning, yard care, dump runs, car detailing. NDIS-friendly. Logan & South Brisbane.',
+    description: SERVICES_REFRESH
+      ? REFRESH_ROOT_OG
+      : 'Quote-first local services: home cleaning, window cleaning, yard care, dump runs, car detailing. NDIS-friendly. Logan & South Brisbane.',
     images: [
       {
         url: '/og-image.svg',
@@ -54,7 +67,9 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Buds At Work | Local Home & Property Services',
-    description: 'Quote-first local services: cleaning, windows, yard care, dump runs, car detailing. Logan & South Brisbane.',
+    description: SERVICES_REFRESH
+      ? REFRESH_ROOT_TWITTER
+      : 'Quote-first local services: cleaning, windows, yard care, dump runs, car detailing. Logan & South Brisbane.',
     images: ['/og-image.svg'],
   },
   robots: {

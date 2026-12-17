@@ -1116,6 +1116,26 @@ function ServicesPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [S.step]);
 
+  // Homepage refresh cards open Business or NDIS with ?context=. Rebook owns that
+  // param itself, so this stays out of the way. Flag off: the query is ignored.
+  const contextLinkHandled = useRef(false);
+  useEffect(() => {
+    if (!SERVICES_REFRESH || contextLinkHandled.current || isRebook) return;
+    const ctx = searchParams?.get('context');
+    if (ctx !== 'home' && ctx !== 'commercial' && ctx !== 'ndis') return;
+    contextLinkHandled.current = true;
+    if (S.context !== ctx) set('context', ctx);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('context')) {
+        url.searchParams.delete('context');
+        const next = url.pathname + (url.search || '');
+        window.history.replaceState({ ...window.history.state }, '', next);
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, isRebook]);
+
   // v7 (SERVICES_REFRESH, Home): a deep link, rebook or saved session on a removed card falls back to
   // Transport & Haul (dump cards) or Window Cleaning (laundry / sneaker cards).
   useEffect(() => {
