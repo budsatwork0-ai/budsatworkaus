@@ -7,6 +7,7 @@ import { LocalBusinessSchema, WebsiteSchema } from "@/components/StructuredData"
 import { ConsentAwareGoogleAnalytics } from "@/components/ConsentAwareGoogleAnalytics";
 import { MetaPixel } from "@/components/MetaPixel";
 import { AnalyticsProviders } from "@/components/analytics/AnalyticsProviders";
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 
@@ -93,6 +94,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <MetaPixel />
           <main id="main-content" className="flex-1">{children}</main>
           <ShakeFeedback />
+          <Analytics />
         </AnalyticsProviders>
       </body>
     </html>
