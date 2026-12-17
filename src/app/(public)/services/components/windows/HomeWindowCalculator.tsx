@@ -45,7 +45,7 @@ export function HomeWindowCalculator({ S, setMany }: { S: WizardState; setMany: 
   const screens = sum('screens');
   const [book, setBook] = React.useState(getWindowPriceBook());
 
-  const write = (m: Mode, p: number, t: number, s: number, opts?: { keepOffer?: boolean }) => {
+  const write = (m: Mode, p: number, t: number, s: number) => {
     const int = m === 'outside' ? 0 : p;
     const ext = m === 'inside' ? 0 : p;
     const stillPackage = S.offerId === CLEAR_VIEW_LAUNCH.id
@@ -56,15 +56,16 @@ export function HomeWindowCalculator({ S, setMany }: { S: WizardState; setMany: 
       && s === CLEAR_VIEW_LAUNCH.windows;
     setMany({
       scope: SCOPE[m],
-      winRows: [{ ...r0, label: 'Home', int, ext, tracks: t, screens: s }],
+      winRows: [{ ...r0, label: r0.label ?? 'Home', int, ext, tracks: t, screens: s }],
       winStoreys: 1,
-      // A late price-list refresh must not wipe a package the customer just chose.
-      ...(opts?.keepOffer ? {} : {
-        offerId: stillPackage ? CLEAR_VIEW_LAUNCH.id : null,
-        quarterlyPlan: stillPackage ? S.quarterlyPlan === true : false,
-      }),
+      offerId: stillPackage ? CLEAR_VIEW_LAUNCH.id : null,
+      quarterlyPlan: stillPackage ? S.quarterlyPlan === true : false,
     });
   };
+
+  // Latest counts, so a slow price-list response cannot restore an older scope.
+  const liveCounts = React.useRef({ mode, panes, tracks, screens, label: r0.label ?? 'Home' });
+  liveCounts.current = { mode, panes, tracks, screens, label: r0.label ?? 'Home' };
 
   const applyLaunch = () => {
     setMany({
@@ -83,7 +84,17 @@ export function HomeWindowCalculator({ S, setMany }: { S: WizardState; setMany: 
         if (!alive || !j.rows?.length) return;
         setWindowPriceBook(windowBookFromRows(j.rows));
         setBook(getWindowPriceBook());
-        write(mode, panes, tracks, screens, { keepOffer: true }); // re-run the estimate with live prices
+        // Nudge the parent quote onto the live book without rewriting a scope
+        // the customer changed while this request was in flight, and without
+        // clearing the launch package.
+        const cur = liveCounts.current;
+        const int = cur.mode === 'outside' ? 0 : cur.panes;
+        const ext = cur.mode === 'inside' ? 0 : cur.panes;
+        setMany({
+          scope: SCOPE[cur.mode],
+          winRows: [{ label: cur.label, int, ext, tracks: cur.tracks, screens: cur.screens }],
+          winStoreys: 1,
+        });
       })
       .catch(() => { /* keep backup prices */ });
     return () => { alive = false; };
