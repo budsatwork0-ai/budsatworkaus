@@ -2342,7 +2342,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
         <main
           className={cls(
             'relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8 overflow-x-hidden',
-            compactYardTop ? 'pt-0 pb-10' : 'py-10',
+            compactYardTop ? 'pt-0 pb-10' : SERVICES_REFRESH ? 'pt-4 pb-10 md:pt-8' : 'py-10',
             SERVICES_REFRESH && S.step === 2 ? 'pb-10' : (!yardActive && S.step >= 2 ? 'pb-[12rem]' : '')
           )}
         >
@@ -2360,8 +2360,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               />
             )}
 
-            <div className="space-y-8">
-            <section className={cls('mb-12', S.service === 'yard' && !SERVICES_REFRESH && 'hidden')}>
+            <div className={SERVICES_REFRESH ? 'space-y-4 md:space-y-6' : 'space-y-8'}>
+            <section className={cls(SERVICES_REFRESH ? 'mb-0' : 'mb-12', S.service === 'yard' && !SERVICES_REFRESH && 'hidden')}>
               <div>
                   <h1 className={PREMIUM_UI ? "text-[34px] md:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-slate-900" : "text-4xl md:text-5xl font-semibold tracking-tight text-slate-900"}>What can we help with today?</h1>
                   <p className={PREMIUM_UI ? "mt-3 text-slate-500 text-[17px] tracking-[-0.01em]" : "mt-2 text-slate-500 text-base"}>Choose a service and we&apos;ll build a clear quote with you.</p>
@@ -4611,7 +4611,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
         return (
           <>
             {/* v4: the Home / Business / NDIS switch normally lives on step 1, which v4 skips. */}
-            <div className="mb-5">
+            <div className="mb-4">
               <div
                 className="flex w-full max-w-md items-center rounded-full bg-slate-100 p-1"
                 role="tablist"
@@ -4645,7 +4645,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 })}
               </div>
             </div>
-            {(!SERVICES_REFRESH ? S.service !== 'yard' : true) && !isNdisContext && (
+            {/* v10 (SERVICES_REFRESH): drop the duplicate "What do you need done?" heading above the cards. */}
+            {!SERVICES_REFRESH && S.service !== 'yard' && !isNdisContext && (
               <div className="mb-4">
                 <h3 className="text-[26px] md:text-3xl font-semibold tracking-[-0.025em] text-slate-900">
                   What do you need done?
