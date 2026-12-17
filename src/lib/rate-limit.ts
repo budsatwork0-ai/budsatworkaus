@@ -35,6 +35,8 @@ export const trackRatelimit = createLimiter(120, '10 m');
 // 3 site-feedback submissions per IP per 15 minutes — enough for a real
 // bug-report-with-screenshot retry, tight enough to stop bucket flooding.
 export const feedbackRatelimit = createLimiter(3, '15 m');
+// 5 get-involved enquiries per IP per 15 minutes.
+export const getInvolvedEnquiryRatelimit = createLimiter(5, '15 m');
 
 export async function checkRateLimit(
   limiter: Ratelimit | null,
