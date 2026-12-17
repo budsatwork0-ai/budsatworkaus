@@ -13,6 +13,8 @@ interface Props {
   onGuestSubmit: (token: string, meta?: GuestSubmitMeta) => void;
   onAuthedSubmit: () => void;
   onBack: () => void;
+  /** v12: required-field check run synchronously on tap, before any Turnstile wait. */
+  validate?: () => boolean;
 }
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
@@ -30,7 +32,7 @@ const WAIT_FOR_TOKEN_MS = 12_000;
  * for it (brief "Sending…") and then submits with the token, so the server check
  * in /api/quotes is unchanged.
  */
-export function SimpleQuoteSubmit({ priceLabel, authed, loading, onGuestSubmit, onAuthedSubmit, onBack }: Props) {
+export function SimpleQuoteSubmit({ priceLabel, authed, loading, onGuestSubmit, onAuthedSubmit, onBack, validate }: Props) {
   const [token, setToken] = useState('');
   const [pending, setPending] = useState(false);
   const [needsInteraction, setNeedsInteraction] = useState(false);
@@ -89,6 +91,8 @@ export function SimpleQuoteSubmit({ priceLabel, authed, loading, onGuestSubmit, 
   const handleClick = () => {
     if (loading || pending) return;
     setMessage(null);
+    // Check the form first: an invalid form never shows "Sending…" or waits on Turnstile.
+    if (validate && !validate()) return;
     if (authed) {
       onAuthedSubmit();
       return;

@@ -279,7 +279,7 @@ export function ServiceAddressInput({ address, onAddressChange, onClear, compact
             ref={inputRef}
             type="text"
             value={inputValue}
-            placeholder="e.g. 12 Example Street, Shailer Park"
+            placeholder="e.g. 12 Example St, Logan"
             onChange={(event) => {
               setInputValue(event.target.value);
               setError(null);

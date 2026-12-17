@@ -703,6 +703,17 @@ function ServicesPageContent() {
   // v11 (SERVICES_REFRESH): compact top summary "Details" toggle + whether Request quote was tapped.
   const [s3SummaryOpen, setS3SummaryOpen] = useState(false);
   const [s3SubmitAttempted, setS3SubmitAttempted] = useState(false);
+  // v12 (SERVICES_REFRESH): slide-up "Edit" drawer on Step 3, so editing never leaves checkout.
+  const [s3EditOpen, setS3EditOpen] = useState(false);
+  useEffect(() => {
+    if (!s3EditOpen) return;
+    if (S.step !== 3) { setS3EditOpen(false); return; }
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setS3EditOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+  }, [s3EditOpen, S.step]);
 
   // Step 3: autofocus first empty required field on mount (skip if user is signed in and pre-filled).
   // For authenticated users, wait until profile hydration completes so we never autofocus a field
@@ -1243,8 +1254,9 @@ function ServicesPageContent() {
     }
 
     if (n === 2) {
-      // Ensure current scope has its preset applied so Step 2 UI starts consistent
-      applyScopePreset(S.service, S.scope);
+      // Ensure current scope has its preset applied so Step 2 UI starts consistent.
+      // v12 (SERVICES_REFRESH): coming back from Step 3 keeps the customer's own tweaks.
+      if (!(SERVICES_REFRESH && S.step === 3)) applyScopePreset(S.service, S.scope);
       setActiveServiceId(null);
       trackQuoteEvent('quote_step_2', { service: S.service });
       trackFunnelStepComplete(1, S.service ?? undefined);
@@ -1994,6 +2006,46 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
    UI
    ========================= */
 
+  // v12 (SERVICES_REFRESH): same required-field checks as handleSubmitQuote, run BEFORE Turnstile waits.
+  const validateStep3BeforeSubmit = (): boolean => {
+    setS3SubmitAttempted(true);
+    const normalisedPhone = S.phone.replace(/\D+/g, '').replace(/^61/, '0');
+    const ndisForwardEmail = S.ndisForwardEmail.trim().toLowerCase();
+    const hasValidNdisForwardEmail = !ndisForwardEmail || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ndisForwardEmail);
+    const yardHasAllPolygons =
+      S.service === 'yard' &&
+      !isNdisContext &&
+      (S.yardJobs ?? []).length > 0 &&
+      (S.yardJobs ?? []).every(
+        (job: { polygon_geojson?: unknown[][] }) =>
+          (job.polygon_geojson ?? []).some((z: unknown[]) => z.length >= 3)
+      );
+    const nameBad = !S.fullName?.trim() || S.fullName.trim().length < 2;
+    const emailBad = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email || '');
+    const phoneBad = normalisedPhone.length < 10;
+    const addressBad = !yardHasAllPolygons && !S.address.trim();
+    const ndisBad = isNdisContext && !S.ndisManagementType;
+    const ndisEmailBad = isNdisContext && !hasValidNdisForwardEmail;
+    if (!(nameBad || emailBad || phoneBad || addressBad || ndisBad || ndisEmailBad)) return true;
+    trackQuoteEvent('quote_step3_submit_failed', {
+      service: S.service,
+      scope: S.scope,
+      missing_fields: [nameBad && 'name', emailBad && 'email', phoneBad && 'phone', addressBad && 'address', ndisBad && 'ndis_management', ndisEmailBad && 'ndis_forward_email'].filter(Boolean).join(','),
+    });
+    const firstInvalid =
+      nameBad ? 's3-fullname'
+      : emailBad ? 's3-email'
+      : phoneBad ? 's3-phone'
+      : addressBad ? 's3-service-address'
+      : ndisBad ? 's3-ndis-routing'
+      : 's3-ndis-forward-email';
+    const target = document.getElementById(firstInvalid);
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const focusEl = target && (target.tagName === 'INPUT' ? target : target.querySelector('input')) ;
+    (focusEl as HTMLElement | null)?.focus({ preventScroll: true });
+    return false;
+  };
+
   const handleSubmitQuote = async (isGuest = false, guestToken = '', guestMeta?: GuestSubmitMeta) => {
     if (SERVICES_REFRESH) setS3SubmitAttempted(true);
     const normalisedPhone = S.phone.replace(/\D+/g, '').replace(/^61/, '0');
@@ -2720,7 +2772,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 
                 </div>
       {/* ===== STEP 2 ===== */}
-      {S.step === 2 && <Step2ErrorBoundary>{(() => {
+      {(S.step === 2 || (SERVICES_REFRESH && S.step === 3 && s3EditOpen)) && <Step2ErrorBoundary>{(() => {
         const setCommercialType = (t: CommercialCleaningType) => {
           const defs = COMM_PARAM_DEFS[t] || [];
           const defaults = Object.fromEntries(
@@ -4616,6 +4668,78 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           );
         };
 
+        // v12 (SERVICES_REFRESH): Step 3 "Edit" drawer — the active service's own card calculator,
+        // shown in a bottom sheet over Step 3. Closing it leaves every Step 3 field untouched.
+        if (SERVICES_REFRESH && S.step === 3) {
+          if (!s3EditOpen || !activeFlat) return null;
+          const editServiceName = SERVICES.find((x) => x.key === S.service)?.label ?? 'service';
+          const closeEdit = () => setS3EditOpen(false);
+          return (
+            <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-6" data-testid="s3-edit-drawer" role="dialog" aria-modal="true" aria-label={`Edit ${editServiceName}`}>
+              <div className="absolute inset-0 bg-slate-900/45 backdrop-blur-[2px]" onClick={closeEdit} aria-hidden="true" />
+              <div className="s3-edit-sheet relative flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-[24px] bg-[#f8faf9] shadow-[0_-12px_40px_rgba(15,23,42,0.18)] sm:max-w-lg sm:rounded-[24px]">
+                <style>{`.s3-edit-sheet button.rounded-full.bg-slate-900{display:none!important}`}</style>
+                <div className="relative flex items-center justify-between gap-3 border-b border-black/5 bg-white/90 px-4 pb-3 pt-4">
+                  <div className="absolute left-1/2 top-1.5 h-1 w-10 -translate-x-1/2 rounded-full bg-slate-300 sm:hidden" aria-hidden="true" />
+                  <div className="text-[17px] font-semibold text-slate-900">Edit {editServiceName}</div>
+                  <button
+                    type="button"
+                    onClick={closeEdit}
+                    aria-label="Close"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  >
+                    <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
+                  {renderFlatCard(activeFlat, true)}
+                </div>
+                <div className="border-t border-black/5 bg-white/95 px-4 pt-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
+                  <button
+                    type="button"
+                    onClick={closeEdit}
+                    data-testid="s3-edit-save"
+                    className="flex h-[50px] w-full items-center justify-center rounded-2xl text-[16px] font-semibold text-white shadow-[0_8px_22px_rgba(20,83,45,0.22)] active:scale-[0.99]"
+                    style={{ background: 'var(--accent, #047857)' }}
+                  >
+                    Save changes — {priceLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { closeEdit(); goToStep(2); }}
+                    className="mx-auto mt-2 block text-[12px] text-slate-400 underline decoration-slate-300 underline-offset-2 hover:text-slate-600"
+                  >
+                    Switch service
+                  </button>
+                </div>
+              </div>
+              {/* Yard map sheet must sit above the drawer when "Draw your yard" is tapped. */}
+              {S.service === 'yard' && !isNdisContext && yardSheetMode && (
+                <>
+                  <div data-testid="yard-map-sheet" data-open={yardSheetOpen ? 'true' : 'false'} aria-hidden={!yardSheetOpen}>
+                  <StableMapSlot
+                    className={cls('fixed inset-0 z-[100] h-[100dvh] w-full bg-black', yardSheetOpen ? '' : 'invisible pointer-events-none')}
+                    style={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, height: '100dvh', zIndex: yardSheetOpen ? 100 : -1 }}
+                  >
+                    {mapIframe}
+                    {calculatingOverlay}
+                  </StableMapSlot>
+                  </div>
+                  {yardSheetOpen && <button
+                    type="button"
+                    onClick={() => { postMessageToIframe({ type: 'YARD_TOGGLE_DRAWING', enabled: false }); setYardSheetOpen(false); }}
+                    aria-label="Close map"
+                    className="fixed right-3 z-[101] flex h-11 w-11 items-center justify-center rounded-full bg-white/85 text-slate-900 shadow-[0_4px_14px_rgba(0,0,0,0.18)] backdrop-blur-xl"
+                    style={{ top: 'calc(env(safe-area-inset-top) + 76px)' }}
+                  >
+                    <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>}
+                </>
+              )}
+            </div>
+          );
+        }
+
         return (
           <>
             {/* v4: the Home / Business / NDIS switch normally lives on step 1, which v4 skips. */}
@@ -4742,7 +4866,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     </div>
                     <button
                       type="button"
-                      onClick={() => goToStep(2)}
+                      onClick={() => setS3EditOpen(true)}
+                      data-testid="simple-step3-edit"
                       className="flex-shrink-0 px-1.5 text-[12px] font-medium text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-700"
                     >
                       Edit
@@ -4766,8 +4891,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                           {S.context === 'commercial' && S.service === 'cleaning'
                             ? (S.commercialCleaningType ? COMM_LABELS[S.commercialCleaningType]?.title ?? S.commercialCleaningType : 'Office & Corporate')
                             : S.service === 'cleaning' && S.context !== 'commercial'
-                            ? (RESIDENTIAL_CLEANING_SCOPE_LABELS[S.scope] ?? S.scope)
-                            : (SCOPES_BY_SERVICE[S.service]?.find((s) => s.key === S.scope)?.label ?? S.scope)}
+                            ? (RESIDENTIAL_CLEANING_SCOPE_LABELS[S.scope] ?? 'House cleaning')
+                            : (SCOPES_BY_SERVICE[S.service]?.find((s) => s.key === S.scope)?.label ?? (S.service === 'yard' ? 'Lawn mow' : (SERVICES.find((x) => x.key === S.service)?.label ?? 'Your service')))}
                         </span>
                         <span className="flex-shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-800">{serviceContextLabel}</span>
                       </div>
@@ -4788,15 +4913,12 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       {S.service === 'yard' && !isNdisContext && (S.yardJobs?.length ?? 0) > 0 && (
                         <>
                           <YardZonesPreview jobs={S.yardJobs} className="mt-3" />
-                          <div className="mt-1 text-[11px] text-slate-500">
-                            Your drawn zones ({S.yardJobs.length} site{S.yardJobs.length === 1 ? '' : 's'})
-                          </div>
                         </>
                       )}
                       <button
                         type="button"
                         className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-black/15 bg-white/70 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-white"
-                        onClick={() => goToStep(2)}
+                        onClick={() => setS3EditOpen(true)}
                       >
                         {S.service === 'yard' && !isNdisContext ? 'Edit zones or scope' : 'Edit scope or inclusions'}
                       </button>
@@ -5140,7 +5262,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 >
                   <span className="flex items-center gap-2.5">
                     <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border border-dashed border-slate-400 text-slate-500 text-xs font-medium" aria-hidden="true">+</span>
-                    <span className="font-medium text-slate-700">{SERVICES_REFRESH ? 'Optional notes, access or preferred day' : 'Optional extras'}</span>
+                    <span className="font-medium text-slate-700">{SERVICES_REFRESH ? 'Optional notes, access or timing' : 'Optional extras'}</span>
                     {!SERVICES_REFRESH && <span className="text-slate-400 text-[11px] font-normal">scheduling, notes, photos</span>}
                     {(S.preferredAvailability?.length > 0 || S.notes.trim()) && (
                       <span className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800 font-medium">
@@ -5317,6 +5439,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     priceLabel={priceLabel}
                     authed={!!authedUser}
                     loading={isCheckoutLoading}
+                    validate={validateStep3BeforeSubmit}
                     onGuestSubmit={(token, meta) => void handleSubmitQuote(true, token, meta)}
                     onAuthedSubmit={() => void handleSubmitQuote(false)}
                     onBack={() => goToStep(2)}
