@@ -215,13 +215,14 @@ function CarCalc({ S, set, scopeKey, carSelector }: Props) {
   return (
     <SCShell label="Car detailing calculator">
       <SCCycle label="Vehicle" hint="Size sets the price" options={CAR_SIZES.map((c) => ({ key: c.key as string, label: c.label }))} value={carSelector.carType as string} onChange={pickType} />
-      <SCStepper label="Seat rows" value={Math.max(1, Number(auto.rows ?? 1))} min={1} max={3} onChange={(n) => setAuto({ rows: n })} />
-      <SCStepper label="Child seats" value={Math.max(0, Number(auto.child_seats ?? 0))} min={0} max={3} onChange={(n) => setAuto({ child_seats: n })} />
-      <div className="py-3 border-b border-black/[0.06] space-y-2">
-        <RowText label="Condition" />
-        <SCSegment label="Condition" value={cond} onChange={(v) => carSelector.setDirtLevel([0, 0.3, 0.6, 1][v])} options={[{ key: 0, label: 'Clean' }, { key: 1, label: 'Light' }, { key: 2, label: 'Moderate' }, { key: 3, label: 'Heavy' }]} />
-      </div>
-      <SCMore label="Focus areas (optional)">
+      <SCMore label="+ Extras">
+        <SCStepper label="Seat rows" value={Math.max(1, Number(auto.rows ?? 1))} min={1} max={3} onChange={(n) => setAuto({ rows: n })} />
+        <SCStepper label="Child seats" value={Math.max(0, Number(auto.child_seats ?? 0))} min={0} max={3} onChange={(n) => setAuto({ child_seats: n })} />
+        <div className="py-3 border-b border-black/[0.06] space-y-2">
+          <RowText label="Condition" />
+          <SCSegment label="Condition" value={cond} onChange={(v) => carSelector.setDirtLevel([0, 0.3, 0.6, 1][v])} options={[{ key: 0, label: 'Clean' }, { key: 1, label: 'Light' }, { key: 2, label: 'Moderate' }, { key: 3, label: 'Heavy' }]} />
+        </div>
+        <p className="pt-3 text-[13px] text-slate-500">Focus areas (optional)</p>
         {CAR_ZONES.map((z) => (
           <SCToggle key={z.zone} label={z.label} checked={carSelector.zones.has(z.zone as any)} onChange={() => carSelector.toggleZone(z.zone as any)} />
         ))}
@@ -286,15 +287,17 @@ function BinCalc({ S, set, setMany: _sm, scopeKey }: Props) {
   return (
     <SCShell label="Bin cleans calculator">
       <SCSegment label="Plan" value={plan} onChange={setPlan} options={[{ key: 0, label: 'Per clean' }, { key: 1, label: 'Household' }, { key: 2, label: 'Lite' }]} />
-      {payPer && (
-        <div className="py-2">
-          <SCSegment label="How often" value={regular ? 1 : 0} onChange={(v) => setRegular(v === 1)} options={[{ key: 0, label: 'One-off' }, { key: 1, label: 'Regular' }]} />
-        </div>
-      )}
       <SCStepper label="General waste" hint={payPer ? (regular ? '$18 weekly' : '$25 each') : 'Red lid'} value={untouched ? 1 : red} max={10} onChange={(n) => write({ redBins: n })} />
       <SCStepper label="Recycling" hint={payPer ? (regular ? '$15 fortnightly' : '$20 each') : 'Yellow lid'} value={yellow} max={10} onChange={(n) => write({ yellowBins: n })} />
-      <SCStepper label="Garden waste" hint={payPer ? (regular ? '$17 monthly' : '$22 each') : 'Green lid'} value={green} max={10} onChange={(n) => write({ greenBins: n })} />
-      <SCStepper label="Kitchen caddy" hint={wheelies === 0 ? 'Add a wheelie bin first' : '$7.50 each'} value={wheelies === 0 ? 0 : kitchen} max={wheelies === 0 ? 0 : 5} onChange={(n) => write({ kitchenBins: n })} />
+      <SCMore label="+ More options">
+        {payPer && (
+          <div className="py-2">
+            <SCSegment label="How often" value={regular ? 1 : 0} onChange={(v) => setRegular(v === 1)} options={[{ key: 0, label: 'One-off' }, { key: 1, label: 'Regular' }]} />
+          </div>
+        )}
+        <SCStepper label="Garden waste" hint={payPer ? (regular ? '$17 monthly' : '$22 each') : 'Green lid'} value={green} max={10} onChange={(n) => write({ greenBins: n })} />
+        <SCStepper label="Kitchen caddy" hint={wheelies === 0 ? 'Add a wheelie bin first' : '$7.50 each'} value={wheelies === 0 ? 0 : kitchen} max={wheelies === 0 ? 0 : 5} onChange={(n) => write({ kitchenBins: n })} />
+      </SCMore>
       <SCFooter
         total={priceOf(scopeKey, S)}
         fine={payPer ? 'Flat rates per bin, no hidden fees.' : (plan === 1 ? '$35/mo' : '$29/mo') + ' · up to ' + included + ' bins cleaned monthly' + (plan === 1 ? ' · +$6 per extra bin' : '') + '.'}
@@ -327,9 +330,9 @@ function DeliveryCalc({ S, set, scopeKey }: Props) {
     <SCShell label="Delivery calculator">
       <SCCycle label="Item" options={[{ key: 'parcel', label: 'Box / parcel' }, { key: 'household', label: 'Household item' }, { key: 'mattress', label: 'Mattress / bed' }, { key: 'groceries', label: 'Groceries' }, { key: 'tools', label: 'Tools' }]} value={(st.itemType || 'parcel') as any} onChange={(v) => up({ itemType: v as any })} />
       <DistanceCycle bands={DELIVERY_PRICING.distance} S={S} set={set} />
-      <SCToggle label="Help loading" hint="+$25–50" checked={st.assist === 'need_help'} onChange={(v) => up({ assist: v ? 'need_help' : 'no_help' })} />
-      <SCStepper label="Extra stops" value={Number(st.extraStops ?? 0)} max={5} onChange={(n) => up({ extraStops: n })} />
-      <SCMore label="More options">
+      <SCMore label="+ More options">
+        <SCToggle label="Help loading" hint="+$25–50" checked={st.assist === 'need_help'} onChange={(v) => up({ assist: v ? 'need_help' : 'no_help' })} />
+        <SCStepper label="Extra stops" value={Number(st.extraStops ?? 0)} max={5} onChange={(n) => up({ extraStops: n })} />
         <SCToggle label="Priority / same-day" hint="+$15" checked={!!st.priority} onChange={(v) => up({ priority: v })} />
         <SCToggle label="Stairs at drop-off" hint="+$20" checked={!!st.stairsAtDropoff} onChange={(v) => up({ stairsAtDropoff: v })} />
       </SCMore>
@@ -371,12 +374,12 @@ function TransportCalc({ S, set, scopeKey }: Props) {
   const up = (patch: Partial<TransportSelection>) => set('dumpTransport', { ...st, ...patch });
   return (
     <SCShell label="Transport calculator">
-      <SCCycle label="Move" options={[{ key: 'house', label: 'House' }, { key: 'bedroom', label: 'Bedroom' }, { key: 'student', label: 'Student' }, { key: 'office', label: 'Office' }, { key: 'event', label: 'Event pack-up' }]} value={st.moveType} onChange={(v) => up({ moveType: v as any })} />
       <SCCycle label="How much" options={[{ key: 'bags', label: 'A few bags' }, { key: 'boot', label: 'Car boot' }, { key: 'small_load', label: 'Small load' }, { key: 'full_move', label: 'Full move' }]} value={st.loadSize} onChange={(v) => up({ loadSize: v as any })} />
       <DistanceCycle bands={TRANSPORT_PRICING.distance} S={S} set={set} />
-      <SCCycle label="Stairs" hint={st.stairs === 'one' ? '+$20' : st.stairs === 'multi' ? '+$40' : st.stairs === 'no_lift' ? '+$30' : undefined} options={[{ key: 'none', label: 'None' }, { key: 'one', label: 'One flight' }, { key: 'multi', label: 'Multiple' }, { key: 'no_lift', label: 'No lift' }]} value={st.stairs} onChange={(v) => up({ stairs: v as any })} />
-      <SCStepper label="Helpers" hint={(st.helpers ?? 1) === 1 ? 'Included' : (st.helpers ?? 1) === 2 ? '+$60' : '+$120'} value={Number(st.helpers ?? 1)} min={1} max={3} onChange={(n) => up({ helpers: n as 1 | 2 | 3 })} />
-      <SCMore label="More options">
+      <SCMore label="+ More options">
+        <SCCycle label="Move" options={[{ key: 'house', label: 'House' }, { key: 'bedroom', label: 'Bedroom' }, { key: 'student', label: 'Student' }, { key: 'office', label: 'Office' }, { key: 'event', label: 'Event pack-up' }]} value={st.moveType} onChange={(v) => up({ moveType: v as any })} />
+        <SCCycle label="Stairs" hint={st.stairs === 'one' ? '+$20' : st.stairs === 'multi' ? '+$40' : st.stairs === 'no_lift' ? '+$30' : undefined} options={[{ key: 'none', label: 'None' }, { key: 'one', label: 'One flight' }, { key: 'multi', label: 'Multiple' }, { key: 'no_lift', label: 'No lift' }]} value={st.stairs} onChange={(v) => up({ stairs: v as any })} />
+        <SCStepper label="Helpers" hint={(st.helpers ?? 1) === 1 ? 'Included' : (st.helpers ?? 1) === 2 ? '+$60' : '+$120'} value={Number(st.helpers ?? 1)} min={1} max={3} onChange={(n) => up({ helpers: n as 1 | 2 | 3 })} />
         <SCToggle label="Priority / urgent" hint="+$15" checked={!!st.urgent} onChange={(v) => up({ urgent: v })} />
         <SCToggle label="After-hours or weekend" hint="+$40" checked={!!st.afterHours} onChange={(v) => up({ afterHours: v })} />
       </SCMore>
@@ -392,7 +395,7 @@ function LaundryCalc({ S, set, scopeKey }: Props) {
   return (
     <SCShell label="Laundry calculator">
       <SCStepper label="Loads" hint="Wash & fold · $30 per ~5kg load" value={loads} min={1} max={10} onChange={(n) => set('laundryLoads', n)} />
-      <SCMore label="Add-ons (optional)">
+      <SCMore label="+ Add-ons">
         {(Object.keys(LAUNDRY_PER_LOAD_ADDONS) as LaundryPerLoadAddOn[]).map((k) => (
           <SCToggle key={k} label={LAUNDRY_PER_LOAD_ADDONS[k].label} hint={'+$' + LAUNDRY_PER_LOAD_ADDONS[k].price + ' per load'} checked={perLoad.includes(k)} onChange={(on) => set('laundryPerLoadAddOns', on ? [...perLoad, k] : perLoad.filter((x) => x !== k))} />
         ))}
@@ -445,11 +448,11 @@ function HouseCleanCalc({ S, set, scopeKey }: Props) {
       <SCStepper label="Bedrooms" value={v('bedrooms')} min={1} max={8} onChange={(n) => write({ bedrooms: n })} />
       <SCStepper label="Bathrooms" value={v('bathrooms')} min={1} max={6} onChange={(n) => write({ bathrooms: n })} />
       <SCStepper label="Living areas" value={v('living')} min={0} max={4} onChange={(n) => write({ living: n })} />
+      <SCMore label="+ More options">
       <div className="py-3 border-b border-black/[0.06] space-y-2">
-        <RowText label="How it looks now" />
-        <SCSegment label="Condition" value={S.conditionLevel || 'standard'} onChange={(k) => set('conditionLevel', k as any)} options={[{ key: 'light', label: 'Tidy' }, { key: 'standard', label: 'Lived in' }, { key: 'heavy', label: 'Reset' }]} />
-      </div>
-      <SCMore label="More rooms & extras">
+          <RowText label="How it looks now" />
+          <SCSegment label="Condition" value={S.conditionLevel || 'standard'} onChange={(k) => set('conditionLevel', k as any)} options={[{ key: 'light', label: 'Tidy' }, { key: 'standard', label: 'Lived in' }, { key: 'heavy', label: 'Reset' }]} />
+        </div>
         <SCStepper label="Kitchens" value={v('kitchens')} min={0} max={3} onChange={(n) => write({ kitchens: n })} />
         <SCStepper label="Laundry" value={v('laundry')} min={0} max={2} onChange={(n) => write({ laundry: n })} />
         <SCStepper label="Storeys" value={v('storeys')} min={1} max={5} onChange={(n) => write({ storeys: n })} />

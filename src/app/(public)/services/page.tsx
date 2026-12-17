@@ -3074,12 +3074,6 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                         <>
                           <SCStepper label="Bedrooms" value={S.ndisPropertyBedrooms} min={0} max={8} onChange={(n) => setMany({ ndisPropertyBedrooms: n })} />
                           <SCStepper label="Bathrooms" value={S.ndisPropertyBathrooms} min={0} max={6} onChange={(n) => setMany({ ndisPropertyBathrooms: n })} />
-                          <SCStepper label="Living rooms" value={S.ndisPropertyLiving} min={0} max={5} onChange={(n) => setMany({ ndisPropertyLiving: n })} />
-                          <SCMore label="More rooms">
-                            <SCStepper label="Kitchens" value={S.ndisPropertyKitchens} min={0} max={3} onChange={(n) => setMany({ ndisPropertyKitchens: n })} />
-                            <SCStepper label="Laundry" value={S.ndisPropertyLaundry} min={0} max={2} onChange={(n) => setMany({ ndisPropertyLaundry: n })} />
-                            <SCStepper label="Storeys" value={S.ndisPropertyStoreys} min={1} max={3} onChange={(n) => setMany({ ndisPropertyStoreys: n })} />
-                          </SCMore>
                         </>
                       ) : (
                         <SCCycle
@@ -3089,13 +3083,6 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                           onChange={(k) => setMany({ ndisYardSize: k as typeof S.ndisYardSize })}
                         />
                       )}
-                      <SCCycle
-                        label="When"
-                        hint={NDIS_RATE_LABELS[S.ndisRateSlot]}
-                        options={[{ key: 'weekday_day', label: 'Weekday' }, { key: 'saturday', label: 'Saturday' }, { key: 'sunday', label: 'Sunday' }, { key: 'public_holiday', label: 'Public hol.' }]}
-                        value={S.ndisRateSlot}
-                        onChange={(k) => setMany({ ndisRateSlot: k as typeof S.ndisRateSlot })}
-                      />
                       <SCStepper
                         label="Hours"
                         hint={isOverridden ? 'Suggested ' + fmtHours(suggested) + ' hr' : 'Suggested for your home'}
@@ -3109,6 +3096,25 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       {isOverridden && (
                         <button type="button" onClick={applySuggested} className="text-[13px] font-medium text-emerald-700">Use suggested hours</button>
                       )}
+                      <SCMore label="+ More options">
+                        {S.service === 'cleaning' && (
+                          <>
+                          <SCStepper label="Living rooms" value={S.ndisPropertyLiving} min={0} max={5} onChange={(n) => setMany({ ndisPropertyLiving: n })} />
+                          
+                            <SCStepper label="Kitchens" value={S.ndisPropertyKitchens} min={0} max={3} onChange={(n) => setMany({ ndisPropertyKitchens: n })} />
+                            <SCStepper label="Laundry" value={S.ndisPropertyLaundry} min={0} max={2} onChange={(n) => setMany({ ndisPropertyLaundry: n })} />
+                            <SCStepper label="Storeys" value={S.ndisPropertyStoreys} min={1} max={3} onChange={(n) => setMany({ ndisPropertyStoreys: n })} />
+                          
+                          </>
+                        )}
+                      <SCCycle
+                        label="When"
+                        hint={NDIS_RATE_LABELS[S.ndisRateSlot]}
+                        options={[{ key: 'weekday_day', label: 'Weekday' }, { key: 'saturday', label: 'Saturday' }, { key: 'sunday', label: 'Sunday' }, { key: 'public_holiday', label: 'Public hol.' }]}
+                        value={S.ndisRateSlot}
+                        onChange={(k) => setMany({ ndisRateSlot: k as typeof S.ndisRateSlot })}
+                      />
+                      </SCMore>
                       <SCFooter
                         total={subtotal}
                         note={'NDIS rate · ' + NDIS_MIN_HOURS + ' hr min'}
