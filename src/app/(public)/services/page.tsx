@@ -1,6 +1,7 @@
 'use client';
 
 import { SCShell, SCSegment, SCStepper, SCCycle, SCMore, SCFooter } from './components/shared/SimpleCalc';
+
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
@@ -104,6 +105,13 @@ import { useRouteResult } from './lib/hooks/useRouteResult';
 // Extracted modules - Shared UI Components
 import { Tile, glassCard, CommSqmSlider, NumberStepper } from './components/shared/UIComponents';
 import { SERVICES_REFRESH, RefreshServiceTile, ServicesTrustStrip, RefreshStepper, REFRESH_FALLBACK_DETAIL } from './components/shared/ServicesRefresh';
+/** v7 (SERVICES_REFRESH, Home): standalone cards removed as unprofitable. Bin cleaning is a Yard Care extra instead. */
+const REFRESH_CUT_HOME_CARDS = ['dump:dump_runs', 'dump:dump_delivery', 'dump:bin_cleans', 'laundry_sneakers:laundry', 'laundry_sneakers:sneaker_care'];
+const REFRESH_WHEELIE_BIN_PRICE = 25;
+const refreshWheelieBins = (S: { service?: string; context?: string; paramsByService?: Record<string, Record<string, number | undefined>> }) =>
+  SERVICES_REFRESH && S.service === 'yard' && S.context !== 'ndis'
+    ? Math.max(0, Math.min(6, Math.floor(Number(S.paramsByService?.yard?.wheelieBins ?? 0) || 0)))
+    : 0;
 import type { GuestSubmitMeta } from '@/components/QuoteAuthGate';
 import { ServiceCarousel, ServiceSlidePreview } from './components/shared/ServiceCarousel';
 import { CardCarousel } from './components/shared/CardCarousel';
@@ -1090,6 +1098,18 @@ function ServicesPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [S.step]);
 
+  // v7 (SERVICES_REFRESH, Home): a deep link, rebook or saved session on a removed card falls back to
+  // Transport & Haul (dump cards) or Window Cleaning (laundry / sneaker cards).
+  useEffect(() => {
+    if (!SERVICES_REFRESH || S.context !== 'home') return;
+    if (S.service === 'dump' && S.scope !== 'dump_transport') {
+      dispatch({ type: 'merge', value: { service: 'dump', scope: 'dump_transport', step: 2 } });
+    } else if (S.service === 'laundry_sneakers') {
+      dispatch({ type: 'merge', value: { service: 'windows', scope: 'windows_full', step: 2 } });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [S.service, S.scope, S.context]);
+
   // Auto-expand newly selected cards after the first interaction on Step 2.
   useEffect(() => {
     if (S.step !== 2) {
@@ -1902,8 +1922,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
       return fmtAUD(base);
     }
     if (isSneakerService) return fmtAUD(Math.max(SNEAKER_MIN, effectivePrice));
-    return fmtAUD(effectivePrice);
-  }, [S.service, S.scope, S.dumpTransport, S.dumpDelivery, S.distanceKm, effectivePrice, isSneakerLot, isLaundryService, isSneakerService, S.sneakerPairCount, laundryLoads, laundryAddOnTotal]);
+    return fmtAUD(effectivePrice + refreshWheelieBins(S) * REFRESH_WHEELIE_BIN_PRICE);
+  }, [S, S.service, S.scope, S.dumpTransport, S.dumpDelivery, S.distanceKm, effectivePrice, isSneakerLot, isLaundryService, isSneakerService, S.sneakerPairCount, laundryLoads, laundryAddOnTotal]);
 
   const laundrySlot = useMemo<LaundrySlot>(() => ({
     ironingOpen: laundryIroningOpen,
@@ -1935,8 +1955,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
       const total = Math.max(SNEAKER_MIN + SNEAKER_FEE, withFees);
       return fmtAUD(total);
     }
-    return fmtAUD(effectivePrice);
-  }, [S.service, S.scope, S.dumpTransport, S.dumpDelivery, S.distanceKm, effectivePrice, isSneakerLot, isLaundryService, isSneakerService, S.sneakerPairCount, laundryLoads, laundryAddOnTotal]);
+    return fmtAUD(effectivePrice + refreshWheelieBins(S) * REFRESH_WHEELIE_BIN_PRICE);
+  }, [S, S.service, S.scope, S.dumpTransport, S.dumpDelivery, S.distanceKm, effectivePrice, isSneakerLot, isLaundryService, isSneakerService, S.sneakerPairCount, laundryLoads, laundryAddOnTotal]);
 
   const timeLabel = useMemo(() => {
     if (isLaundryService) return '~1–2 business days';
@@ -2022,6 +2042,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
     }
 
     let effectiveTotal = scopedPricing?.price ?? estimate.total;
+    effectiveTotal = (effectiveTotal ?? 0) + refreshWheelieBins(S) * REFRESH_WHEELIE_BIN_PRICE;
     if (ndisHourlyPrice !== null) {
       effectiveTotal = ndisHourlyPrice;
     }
@@ -2116,6 +2137,9 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               : '',
             isNdisContext
               ? 'NDIS quote flow supported under the Buds At Work x MaluCare partnership.'
+              : '',
+            refreshWheelieBins(S) > 0
+              ? `Wheelie bin clean: ${refreshWheelieBins(S)} bin${refreshWheelieBins(S) === 1 ? '' : 's'} x $${REFRESH_WHEELIE_BIN_PRICE} = $${refreshWheelieBins(S) * REFRESH_WHEELIE_BIN_PRICE}`
               : '',
             S.service === 'yard' && yardMeasurementConfig.mode === 'area' && (S.yardArea ?? S.manualYardAreaM2)
               ? `Yard area: ~${Math.round((S.yardArea ?? S.manualYardAreaM2) ?? 0)} sqm${yardHasAllPolygons ? ' (polygon-measured)' : ' (self-estimated)'}`
@@ -4186,6 +4210,33 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 {yardMapOpen ? 'Hide map' : 'Measure on map instead'}
               </button>
             )}
+            {SERVICES_REFRESH && !isNdisContext && (() => {
+              const bins = refreshWheelieBins({ ...S, service: 'yard' });
+              const yp = (S.paramsByService?.yard || {}) as Record<string, number>;
+              return (
+                <div data-testid="yard-extras">
+                  <SCMore label={bins > 0 ? `+ Extras · Wheelie bin clean × ${bins}` : '+ Extras'}>
+                    <SCStepper
+                      label="Wheelie bin clean"
+                      hint={`$${REFRESH_WHEELIE_BIN_PRICE} each`}
+                      value={bins}
+                      min={0}
+                      max={6}
+                      onChange={(n) => {
+                        set('paramsByService', { ...S.paramsByService, yard: { ...yp, wheelieBins: n } });
+                        setHasInteractedStep2(true);
+                      }}
+                    />
+                  </SCMore>
+                  {bins > 0 && (
+                    <div className="flex items-center justify-between pt-2 text-[14px]" data-testid="yard-bins-line">
+                      <span className="text-slate-600">Wheelie bin clean × {bins}</span>
+                      <span className="font-medium text-slate-900 tabular-nums">+{fmtAUD(bins * REFRESH_WHEELIE_BIN_PRICE)}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
             {ALL_CARDS_SHELL && (
               <div className="flex justify-end">
                 <button
@@ -4435,6 +4486,12 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           // v5: Hourly / Directed card hidden in the refresh.
           if (svc === 'cleaning') scopes = scopes.filter((x) => x.key !== 'hourly');
           for (const sc of scopes) flatCards.push({ id: svc + ':' + (sc.groupVariants || sc.groupLine ? 'group' : sc.key), service: svc, scope: sc.key, label: String(sc.label ?? sv.label), sc });
+        }
+        // v7 (SERVICES_REFRESH, Home only): Delivery, Dump Runs, Bin Cleans, Laundry and Sneaker Care are
+        // hidden as standalone cards. Transport & Haul stays. Bin cleaning moves into Yard Care extras.
+        if (SERVICES_REFRESH && S.context === 'home') {
+          const cut = new Set(REFRESH_CUT_HOME_CARDS);
+          for (let i = flatCards.length - 1; i >= 0; i--) if (cut.has(flatCards[i].id)) flatCards.splice(i, 1);
         }
         const cardMatches = (c: FlatCard) =>
           c.service === S.service &&
@@ -5317,6 +5374,14 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                         <div className="text-xs text-slate-600">
                           {yardDetail}
                         </div>
+                        {refreshWheelieBins(S) > 0 && (
+                          <div className="mt-3 space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3" data-testid="step3-yard-bins">
+                            <S3_Row k="Yard care" v={fmtAUD(effectivePrice)} />
+                            <S3_Row k={`Wheelie bin clean × ${refreshWheelieBins(S)}`} v={fmtAUD(refreshWheelieBins(S) * REFRESH_WHEELIE_BIN_PRICE)} />
+                            <div className="h-[1px] bg-white/60 my-1" />
+                            <S3_Row k="Total" v={priceLabel} bold />
+                          </div>
+                        )}
                         {/* Aerial preview of the polygons the customer drew — confirms
                             what they're booking and is included in the quote/booking record. */}
                         <YardZonesPreview jobs={S.yardJobs} className="mt-3" />
