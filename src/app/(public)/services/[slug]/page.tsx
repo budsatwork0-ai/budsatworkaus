@@ -5,6 +5,8 @@ import { publicTheme } from '@/lib/design-system/themes';
 import { cx } from '@/app/ui/theme';
 import { MARKETING_SERVICES, type MarketingServiceKey } from '@/lib/marketing-services';
 import { LOCAL_LANDING_PAGES, LOCAL_LANDING_PAGE_LIST } from '@/lib/local-landing-pages';
+import { ClearViewOfferCard } from '@/components/marketing/ClearViewOfferCard';
+import { CLEAR_VIEW_LAUNCH } from '@/lib/offers/clear-view-launch';
 
 function ArrowRightIcon() {
   return (
@@ -94,17 +96,17 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
-                href={`/services?service=${landing.serviceKey}&utm_content=${landing.slug}`}
+                href={landing.ctaHref ?? `/services?service=${landing.serviceKey}&utm_content=${landing.slug}`}
                 data-track="local_landing_quote_click"
                 data-track-label={landing.slug}
-                className="inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-semibold shadow-lg transition-shadow hover:shadow-xl"
-                style={{ background: publicTheme.color.primary, color: '#fff' }}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full px-7 py-3.5 text-base font-semibold shadow-lg transition-shadow hover:shadow-xl sm:w-auto"
+                style={{ background: publicTheme.color.accent, color: '#fff' }}
               >
                 {landing.ctaLabel} <ArrowRightIcon />
               </Link>
               <Link
-                href="/get-involved"
-                data-track="local_landing_donation_click"
+                href={landing.secondaryHref ?? '/get-involved'}
+                data-track="local_landing_secondary_click"
                 data-track-label={landing.slug}
                 className="inline-flex items-center rounded-full border px-7 py-3.5 text-base font-semibold transition-colors hover:bg-white/70"
                 style={{ borderColor: publicTheme.color.border, color: publicTheme.color.primary }}
@@ -167,15 +169,32 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
       'Logan', 'South Brisbane', 'Springwood', 'Beenleigh', 'Browns Plains',
       'Loganholme', 'Daisy Hill', 'Slacks Creek',
     ].map((name) => ({ '@type': 'City', name })),
-    offers: {
-      '@type': 'Offer',
-      priceSpecification: {
-        '@type': 'UnitPriceSpecification',
-        price: svc.from.toString(),
-        priceCurrency: 'AUD',
-        description: 'Starting price — final price based on scope',
-      },
-    },
+    offers: slug === 'windows'
+      ? [
+          {
+            '@type': 'Offer',
+            name: CLEAR_VIEW_LAUNCH.name,
+            price: String(CLEAR_VIEW_LAUNCH.price),
+            priceCurrency: 'AUD',
+            url: `https://budsatwork.com${CLEAR_VIEW_LAUNCH.href}`,
+            description: CLEAR_VIEW_LAUNCH.summary,
+          },
+          {
+            '@type': 'Offer',
+            price: svc.from.toString(),
+            priceCurrency: 'AUD',
+            description: 'Custom window quotes start from this job minimum',
+          },
+        ]
+      : {
+          '@type': 'Offer',
+          priceSpecification: {
+            '@type': 'UnitPriceSpecification',
+            price: svc.from.toString(),
+            priceCurrency: 'AUD',
+            description: 'Starting price — final price based on scope',
+          },
+        },
   };
 
   return (
@@ -223,6 +242,10 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
             </p>
           </section>
 
+          {slug === 'windows' && (
+            <ClearViewOfferCard id="clear-view-service" track="service_page_clear_view_card" />
+          )}
+
           {/* Inclusions */}
           <section data-cursor-card className={cx('rounded-2xl p-7', publicTheme.glass)}>
             <h2 className="font-semibold text-lg mb-5" style={{ color: publicTheme.color.text }}>
@@ -245,19 +268,23 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
 
           {/* Pricing hint + CTA */}
           <section data-cursor-card className={cx('rounded-3xl p-8 text-center', publicTheme.glassSoft)}>
-            <p className="text-sm mb-1" style={{ color: publicTheme.color.muted }}>Starting from</p>
+            <p className="text-sm mb-1" style={{ color: publicTheme.color.muted }}>
+              {slug === 'windows' ? 'Other window jobs from' : 'Starting from'}
+            </p>
             <p className="text-4xl font-bold mb-1" style={{ color: publicTheme.color.text }}>${svc.from}</p>
             <p className="text-xs mb-6" style={{ color: publicTheme.color.muted }}>
-              Final price is calculated in the quote builder based on your job scope.
+              {slug === 'windows'
+                ? 'A different number of windows is priced in the quote builder. The $180 package is the Clear View card above.'
+                : 'Final price is calculated in the quote builder based on your job scope.'}
             </p>
             <Link
-              href={`/services?service=${slug}`}
+              href={slug === 'windows' ? '/services?service=windows' : `/services?service=${slug}`}
               data-track="service_detail_quote_click"
               data-track-label={svc.title}
               className="inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-semibold shadow-lg hover:shadow-xl transition-shadow"
-              style={{ background: publicTheme.color.primary, color: '#fff' }}
+              style={{ background: publicTheme.color.accent, color: '#fff' }}
             >
-              Get a free quote <ArrowRightIcon />
+              {slug === 'windows' ? 'Build a custom quote' : 'Get a free quote'} <ArrowRightIcon />
             </Link>
             <p className="mt-4 text-xs" style={{ color: publicTheme.color.muted }}>
               No payment until you review and confirm — price locked for 7 days.

@@ -279,6 +279,10 @@ export type WizardState = {
   winStoreys: number;
   winRows: { int: number; ext: number; tracks: number; screens: number; label?: string }[];
   winSessionSeg: { int: boolean; ext: boolean; tracks: boolean } | null;
+  /** Set only when the customer chooses the Clear View Launch Package. */
+  offerId: string | null;
+  /** Ask about the $170 quarterly plan. Does not change this quote's price. */
+  quarterlyPlan: boolean;
   commercialUplift: number;
   commercialCleaningType: CommercialCleaningType | null;
   fullName: string;

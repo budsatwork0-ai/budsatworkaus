@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Pricing',
-  description: 'Transparent pricing for Buds At Work services: home cleaning, window cleaning, yard care, dump runs, and car detailing. Get a quote before work begins.',
+  description: 'Clear View Launch Package: $180 for 12 windows in Logan and South Brisbane. Other home services are quoted before work begins.',
   openGraph: {
     title: 'Pricing | Buds At Work',
-    description: 'Transparent, indicative price ranges for all our services. Final price confirmed before work begins.',
+    description: 'The Clear View window package is $180. Other services show a starting price, with the final quote confirmed before work begins.',
   },
   alternates: { canonical: 'https://budsatwork.com/pricing' },
 };

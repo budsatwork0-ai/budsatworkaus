@@ -9,7 +9,7 @@ export type CarouselService = { key: string; label: string; href: string; from: 
 const GREEN = '#15803D';
 
 export const COPY: Record<string, { img: string; line: string }> = {
-  windows: { img: '/images/window-clean-after-hd.webp', line: 'Crystal-clear windows, inside and out.' },
+  windows: { img: '/images/window-clean-after-hd.webp', line: 'Clear View package: 12 windows, inside and out, for $180.' },
   cleaning: { img: '/images/services/home-cleaning.webp', line: 'A fresh, tidy home, with less effort.' },
   yard: { img: '/images/services/yard-garden.webp', line: 'Tidy outdoor spaces, all year round.' },
   dump: { img: '/images/services/dump-runs.webp', line: 'Junk gone, without the trailer hire.' },
@@ -120,7 +120,11 @@ export default function ServicesCarousel({ services }: { services: CarouselServi
                     <h3 className="text-[22px] font-semibold leading-[1.1]" style={{ letterSpacing: '-0.02em' }}>{s.label}</h3>
                     <p className="mt-1.5 text-[13.5px] leading-snug text-white/85">{c.line}</p>
                     <div className="mt-3 flex items-center justify-between">
-                      <span className="text-[12.5px] text-white/80">From <span className="font-semibold text-white">${s.from}</span></span>
+                      <span className="text-[12.5px] text-white/80">
+                        {s.key === 'windows'
+                          ? <><span className="font-semibold text-white">$180</span> launch package</>
+                          : <>From <span className="font-semibold text-white">${s.from}</span></>}
+                      </span>
                       <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-neutral-900"><Arrow /></span>
                     </div>
                   </div>

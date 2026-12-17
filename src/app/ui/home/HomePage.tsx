@@ -1,6 +1,6 @@
 'use client';
 
-import { HOME_MODERN_SECTIONS, HOME_STATS_ROW, HOME_BA_SLIDER, HOME_BA_HD_PHOTOS, HOME_FULLSCREEN_SECTIONS, HOME_RICH_SERVICES, HOME_SERVICES_CAROUSEL, HOME_SERVICES_COVERFLOW, HOME_SERVICES_FIRST, BOOK_SERVICE_CTA, HOME_CAROUSEL_CLEAN_BG, HOME_HERO_SHEET_TRANSITION } from './flags';
+import { HOME_MODERN_SECTIONS, HOME_STATS_ROW, HOME_BA_SLIDER, HOME_BA_HD_PHOTOS, HOME_FULLSCREEN_SECTIONS, HOME_RICH_SERVICES, HOME_SERVICES_CAROUSEL, HOME_SERVICES_COVERFLOW, HOME_SERVICES_FIRST, HOME_CAROUSEL_CLEAN_BG, HOME_HERO_SHEET_TRANSITION } from './flags';
 import ServicesCoverflow from './ServicesCoverflow';
 import ServicesCarousel from './ServicesCarousel';
 import BeforeAfterSlider from './BeforeAfterSlider';
@@ -11,6 +11,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion, useInView, useMotionValue, useSpring } from 'framer-motion';
 import { publicTheme } from '@/lib/design-system/themes';
 import { MARKETING_SERVICE_LIST } from '@/lib/marketing-services';
+import { ClearViewOfferCard } from '@/components/marketing/ClearViewOfferCard';
+import { CLEAR_VIEW_LAUNCH } from '@/lib/offers/clear-view-launch';
 
 // Art-directed scenes, loaded only when HOME_HERO_SHEET_TRANSITION is on (preview).
 // HOME_STORY_SCENES false falls back to the earlier six-frame StorySections.
@@ -786,27 +788,24 @@ function ModernHeroText({ word, show }: { word: string; show: boolean }) {
         <span className="block">looked after.</span>
       </h1>
       <p className="mt-5 mx-auto max-w-md text-[17px] md:text-[19px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.7)' }}>
-        Cleaning, yard care and more across Logan &amp; South Brisbane.
+        Clear View Launch — $180 for 12 windows, inside and out, in Logan &amp; South Brisbane.
       </p>
       <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-5">
         <Link
-          href="/services"
-          data-track="hero_quote_click"
-          data-track-label="Homepage hero quote"
-          data-cta={BOOK_SERVICE_CTA ? 'book-service' : undefined}
-          className={BOOK_SERVICE_CTA
-            ? 'inline-flex items-center rounded-full text-white text-[16px] font-semibold px-8 py-3.5 transition-opacity hover:opacity-90'
-            : 'inline-flex items-center rounded-full bg-white text-black text-[16px] font-medium px-8 py-3.5 transition-opacity hover:opacity-90'}
-          style={BOOK_SERVICE_CTA ? { background: BRAND.accent, boxShadow: '0 4px 18px rgba(28,124,84,0.35)' } : undefined}
+          href={CLEAR_VIEW_LAUNCH.href}
+          data-track="hero_clear_view_click"
+          data-track-label="Homepage hero Clear View package"
+          className="inline-flex w-full max-w-xs items-center justify-center rounded-full text-white text-[16px] font-semibold px-8 py-3.5 transition-opacity hover:opacity-90 sm:w-auto"
+          style={{ background: BRAND.accent, boxShadow: '0 4px 18px rgba(28,124,84,0.35)' }}
         >
-          {BOOK_SERVICE_CTA ? 'Book a service' : 'Get a quote'}
+          Book the $180 clean
         </Link>
-        <Link href="/about" className="text-[15px] font-medium text-white/80 hover:text-white transition-colors">
-          Meet the team →
+        <Link href="#clear-view" className="text-[15px] font-medium text-white/80 hover:text-white transition-colors">
+          See what&apos;s included
         </Link>
       </div>
       <p className="mt-10 text-[12px] tracking-wide" style={{ color: 'rgba(255,255,255,0.5)' }}>
-        Vetted crew · NDIS-ready
+        Work done by supervised NDIS participants
       </p>
     </motion.div>
   );
@@ -1024,6 +1023,9 @@ function StoryHeading({
 function StorySections({ ctaRef }: { ctaRef: React.RefObject<HTMLDivElement | null> }) {
   return (
     <div className="relative z-10" style={STORY_BLEED}>
+      <div className="bg-white px-5 pb-4 pt-6">
+        <ClearViewOfferCard track="homepage_story_clear_view_card" />
+      </div>
       {/* Frame 2 — What we do */}
       <section
         data-story-frame="services"
@@ -1200,7 +1202,10 @@ function ModernSections({ ctaRef }: { ctaRef: React.RefObject<HTMLDivElement | n
       </FadeUp>
       )}
 
-      <div className="mx-auto max-w-5xl pt-20 pb-28 space-y-28">
+      <div className="mx-auto max-w-5xl pt-16 pb-28 space-y-28">
+        <section className="px-5 sm:px-6">
+          <ClearViewOfferCard track="homepage_clear_view_card" />
+        </section>
         {(() => {
           const baSection = (<React.Fragment key="ba">
         {/* Before / after */}
@@ -1238,7 +1243,7 @@ function ModernSections({ ctaRef }: { ctaRef: React.RefObject<HTMLDivElement | n
           </FadeUp>
           )}
           <div ref={baLinkRef} className="mt-6 text-center">
-            <MsLink href="/services?service=windows" track="homepage_proof_window_quote_click">Get a window quote</MsLink>
+            <MsLink href={CLEAR_VIEW_LAUNCH.href} track="homepage_proof_window_quote_click">Book the $180 clean</MsLink>
           </div>
         </section>
 

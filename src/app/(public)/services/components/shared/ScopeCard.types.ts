@@ -49,6 +49,8 @@ export function scopeCardPropsAreEqual(prev: ScopeCardProps, next: ScopeCardProp
   // Always re-render if scope selection or activity changes
   if (prev.isActive !== next.isActive) return false;
   if (prev.sc.key !== next.sc.key) return false;
+  if (prev.sc.groupLine !== next.sc.groupLine) return false;
+  if (prev.sc.groupPriceLabel !== next.sc.groupPriceLabel) return false;
   if (prev.activeServiceId !== next.activeServiceId) return false;
   if (prev.hookText !== next.hookText) return false;
   if (prev.className !== next.className) return false;
@@ -72,6 +74,8 @@ export function scopeCardPropsAreEqual(prev: ScopeCardProps, next: ScopeCardProp
   if (svc === 'windows') {
     if (prev.S.winRows !== next.S.winRows) return false;
     if (prev.S.paramsByService.windows !== next.S.paramsByService.windows) return false;
+    if (prev.S.offerId !== next.S.offerId) return false;
+    if (prev.S.quarterlyPlan !== next.S.quarterlyPlan) return false;
   }
   if (svc === 'dump') {
     if (prev.S.dumpRun !== next.S.dumpRun) return false;
