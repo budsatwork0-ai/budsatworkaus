@@ -11,6 +11,7 @@ import {
 import { getResendClient, FROM_ADDRESS } from '@/lib/email/resend';
 import { quoteReceivedEmail, ndisForwardQuoteEmail, adminNewQuoteEmail } from '@/lib/email/templates';
 import { createQuoteRepository } from '@/lib/quotes/repository';
+import { evaluateTurnstileSoftFail, MANUAL_REVIEW_NOTE } from '@/lib/quotes/turnstile-soft-fail';
 import { quoteWorkspace, resolveQuoteWorkspace } from '@/lib/quotes/workspace';
 import { assertWorkspaceCompatibility, withWorkspaceContext } from '@/lib/workspace/server';
 
@@ -130,12 +131,23 @@ export async function POST(request: NextRequest) {
   // Cloudflare Turnstile check for anonymous submissions. Authenticated users
   // skip the captcha — they've already cleared one at sign-up. No-op when
   // TURNSTILE_SECRET_KEY isn't configured (local dev).
+  //
+  // Soft-fail (TURNSTILE_SOFT_FAIL=1, off by default): a token-less submit from the
+  // client fallback button is accepted only if it passes the honeypot, time-on-form
+  // and per-IP checks in evaluateTurnstileSoftFail; it is then flagged for manual review.
+  let needsManualReview = false;
   if (!authUser) {
-    const tsCheck = await verifyTurnstile(
-      typeof body.turnstileToken === 'string' ? body.turnstileToken : null
-    );
-    if (!tsCheck.ok) {
-      return NextResponse.json({ error: tsCheck.error }, { status: tsCheck.status });
+    const softFail = await evaluateTurnstileSoftFail(body, getClientIp(request));
+    if (softFail.accepted) {
+      needsManualReview = true;
+      console.warn('[api/quotes] Accepted token-less quote via Turnstile soft-fail; flagged for manual review');
+    } else {
+      const tsCheck = await verifyTurnstile(
+        typeof body.turnstileToken === 'string' ? body.turnstileToken : null
+      );
+      if (!tsCheck.ok) {
+        return NextResponse.json({ error: tsCheck.error }, { status: tsCheck.status });
+      }
     }
   }
 
@@ -210,7 +222,9 @@ export async function POST(request: NextRequest) {
 
   // Combine address + notes into a single field — quotes table has no
   // dedicated service_address column, so we prepend it to notes.
+  // Soft-fail quotes carry the manual-review flag as the first line of notes (no schema change).
   const combinedNotes = [
+    needsManualReview ? MANUAL_REVIEW_NOTE : '',
     body.service_address ? `Address: ${body.service_address}` : '',
     typeof body.notes === 'string' ? body.notes : '',
   ].filter(Boolean).join('\n') || null;

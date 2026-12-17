@@ -9,6 +9,8 @@ interface Props {
   onOpen: () => void;
   visible: boolean;
   context: Context;
+  /** Render in the page flow instead of floating (used by NEXT_PUBLIC_SERVICES_REFRESH). */
+  inline?: boolean;
 }
 
 const TRIGGER_LABEL: Record<Context, string> = {
@@ -17,7 +19,7 @@ const TRIGGER_LABEL: Record<Context, string> = {
   ndis: 'Need an NDIS quote?',
 };
 
-export function QuoteAssistantTrigger({ onOpen, visible, context }: Props) {
+export function QuoteAssistantTrigger({ onOpen, visible, context, inline = false }: Props) {
   return (
     <AnimatePresence>
       {visible && (
@@ -26,7 +28,7 @@ export function QuoteAssistantTrigger({ onOpen, visible, context }: Props) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 6 }}
           transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="fixed bottom-24 right-3 z-40 sm:bottom-20 sm:right-4"
+          className={inline ? 'relative' : 'fixed bottom-24 right-3 z-40 sm:bottom-20 sm:right-4'}
         >
           <button
             onClick={onOpen}
