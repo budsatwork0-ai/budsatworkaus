@@ -1956,7 +1956,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 
   const isNdisContext = S.context === 'ndis';
   // Mobile simple-yard: trim the empty space above the Yard Care card.
-  const compactYardTop = PREMIUM_UI && SIMPLE_YARD && !isDesktop && !isNdisContext && S.service === 'yard' && S.step >= 2;
+  const compactYardTop = !SERVICES_REFRESH && PREMIUM_UI && SIMPLE_YARD && !isDesktop && !isNdisContext && S.service === 'yard' && S.step >= 2;
   const serviceContextLabel = CONTEXT_LABELS[S.context];
 
 /* =========================
@@ -2318,7 +2318,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           className={cls(
             'relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8 overflow-x-hidden',
             compactYardTop ? 'pt-0 pb-10' : 'py-10',
-            !yardActive && S.step >= 2 ? (SERVICES_REFRESH && S.step === 2 ? 'pb-10' : 'pb-[12rem]') : ''
+            SERVICES_REFRESH && S.step === 2 ? 'pb-10' : (!yardActive && S.step >= 2 ? 'pb-[12rem]' : '')
           )}
         >
           <div className="relative">
@@ -2336,7 +2336,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             )}
 
             <div className="space-y-8">
-            <section className={cls('mb-12', S.service === 'yard' && 'hidden')}>
+            <section className={cls('mb-12', S.service === 'yard' && !SERVICES_REFRESH && 'hidden')}>
               <div>
                   <h1 className={PREMIUM_UI ? "text-[34px] md:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-slate-900" : "text-4xl md:text-5xl font-semibold tracking-tight text-slate-900"}>What can we help with today?</h1>
                   <p className={PREMIUM_UI ? "mt-3 text-slate-500 text-[17px] tracking-[-0.01em]" : "mt-2 text-slate-500 text-base"}>Choose a service and we&apos;ll build a clear quote with you.</p>
@@ -3127,9 +3127,9 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-emerald-50 to-emerald-100">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={S.service === 'cleaning' ? '/images/services/home-cleaning.webp' : '/images/services/yard-garden.webp'} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_45%]" />
-                      <span aria-hidden className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-white shadow-[0_4px_14px_rgba(0,0,0,0.12)]">
+                      {!SERVICES_REFRESH && <span aria-hidden className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-white shadow-[0_4px_14px_rgba(0,0,0,0.12)]">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-                      </span>
+                      </span>}
                     </div>
                     ) : (
                     <div className="flex h-36 w-full items-center justify-center bg-gradient-to-br from-violet-50/80 to-slate-50">
@@ -4046,9 +4046,9 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   <div className="relative h-48 w-full overflow-hidden rounded-t-[24px] bg-gradient-to-br from-emerald-50 to-emerald-100">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/images/services/yard-garden.webp" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_45%]" />
-                    <span aria-hidden className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-white shadow-[0_4px_14px_rgba(0,0,0,0.12)]">
+                    {!SERVICES_REFRESH && <span aria-hidden className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-white shadow-[0_4px_14px_rgba(0,0,0,0.12)]">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-                    </span>
+                    </span>}
                   </div>
                   ) : (
                   <div className="flex h-28 w-full items-center justify-center rounded-t-[24px] bg-gradient-to-br from-emerald-50/80 to-slate-50">
@@ -4580,7 +4580,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 })}
               </div>
             </div>
-            {S.service !== 'yard' && !isNdisContext && (
+            {(!SERVICES_REFRESH ? S.service !== 'yard' : true) && !isNdisContext && (
               <div className="mb-4">
                 <h3 className="text-[26px] md:text-3xl font-semibold tracking-[-0.025em] text-slate-900">
                   What do you need done?
@@ -5529,7 +5529,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 
 
 {/* Live orders strip — positioned further down, visible after completing the flow */}
-{!isNdisContext && S.service !== 'yard' && (
+{!isNdisContext && (!SERVICES_REFRESH ? S.service !== 'yard' : true) && (
   <section className={SERVICES_REFRESH ? 'mt-16 mb-16 pt-2 pb-28 sm:pb-24' : 'mt-20 mb-16'}>
     <LiveOrdersStrip />
   </section>

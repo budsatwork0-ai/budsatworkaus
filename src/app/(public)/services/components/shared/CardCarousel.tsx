@@ -144,7 +144,7 @@ export function CardCarousel({
         onScroll={onScroll}
         onKeyDown={onKeyDown}
         tabIndex={0}
-        className={[trackClassName, 'relative flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:snap-start', naturalHeight ? 'items-start' : ''].join(' ')}
+        className={[trackClassName, 'relative flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain [overflow-anchor:none] pb-2 outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:snap-start', naturalHeight ? 'items-start' : ''].join(' ')}
         style={{ scrollPaddingInline: '16px', WebkitOverflowScrolling: 'touch' }}
       >
         {slides.map((s, i) => (

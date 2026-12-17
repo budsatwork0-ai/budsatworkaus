@@ -714,7 +714,11 @@ export default function YardMap({
     };
   }, []);
 
-  const isCompact = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("compact") === "1";
+  // Read ?compact after mount so the server HTML and the first client render match (avoids React hydration error #418).
+  const [isCompact, setIsCompact] = React.useState(false);
+  React.useEffect(() => {
+    setIsCompact(new URLSearchParams(window.location.search).get("compact") === "1");
+  }, []);
   const [hintVisible, setHintVisible] = React.useState(false);
   React.useEffect(() => {
     if (!drawingEnabled || !isCompact) return undefined;
@@ -877,7 +881,7 @@ export default function YardMap({
       `}</style>
 
       {/* Compact mode (?compact=1): only Draw and clear; pinch to zoom. */}
-      {typeof window !== "undefined" && new URLSearchParams(window.location.search).get("compact") === "1" && (
+      {isCompact && (
         <style>{`
           button[aria-label="Toggle map information"],
           button[aria-label="Center map on my location"],

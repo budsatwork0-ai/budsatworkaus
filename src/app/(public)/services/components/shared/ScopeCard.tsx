@@ -24,6 +24,9 @@ const HD_CARD_PHOTOS: Record<string, string> = {
 };
 import { ChecklistSection } from './ChecklistSection';
 import { SimpleServiceCalc, SCCycle } from './SimpleCalc';
+import { calcDeliveryQuote, calcTransportQuote } from '../../lib/pricing/transport';
+import { DEFAULT_DUMP_DELIVERY, DEFAULT_DUMP_TRANSPORT } from '../../lib/pricing/constants';
+import type { DeliverySelection, TransportSelection } from '../../types';
 import { ServiceDetailRouter } from './ServiceDetailRouter';
 import { type ScopeCardProps, scopeCardPropsAreEqual } from './ScopeCard.types';
 
@@ -113,6 +116,15 @@ export const ScopeCard = React.memo(function ScopeCard({
         let price = 0;
         if (typeof sc.groupFrom === 'number') price = sc.groupFrom;
         else { try { price = calculateServicePrice(sc.key, S).price; } catch { price = 0; } }
+        // v5: Delivery / Transport "From" uses the cheapest quote from the existing delivery/transport quote engine.
+        if (SERVICES_REFRESH && (sc.key === 'dump_delivery' || sc.key === 'dump_transport')) {
+          try {
+            const q = sc.key === 'dump_delivery'
+              ? calcDeliveryQuote({ ...DEFAULT_DUMP_DELIVERY, itemType: null, extraStops: 0 } as DeliverySelection, 0)
+              : calcTransportQuote({ ...DEFAULT_DUMP_TRANSPORT, loadSize: 'bags', stairs: 'none', helpers: 1 } as TransportSelection, 0);
+            if (!q.isCustomQuote && q.total > 0) price = q.total;
+          } catch { /* keep existing price */ }
+        }
         const time = isHourlyCard
           ? `~${hourlyHours ?? 3}h`
           : hourlyRateDisplay
@@ -149,7 +161,7 @@ ALL_CARDS_SHELL ? (
                 </div>
               )
               )}
-              <button
+              {!SERVICES_REFRESH && <button
                 type="button"
                 data-card-interactive="true"
                 aria-label={cardActive ? `Add ${sc.label} to quote` : `Choose ${sc.label}`}
@@ -170,7 +182,7 @@ ALL_CARDS_SHELL ? (
                 <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
                   {cardActive ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M12 5v14M5 12h14" />}
                 </svg>
-              </button>
+              </button>}
             </div>
             <div className={PREMIUM_UI ? "px-5 pt-5" : "px-4 pt-3"}>
               <div id={labelId} className={PREMIUM_UI ? "text-[22px] font-semibold leading-tight tracking-[-0.02em] text-slate-900" : "text-lg font-bold leading-tight tracking-tight text-slate-900"}>

@@ -7,7 +7,7 @@
  * nothing here sets or changes a price.
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import RegoLookupAssistant from '@/app/ui/car/RegoLookupAssistant';
 import type { useCarModelSelector } from '@/app/ui/car/useCarModelSelector';
@@ -276,6 +276,13 @@ function BinCalc({ S, set, setMany: _sm, scopeKey }: Props) {
   const setRegular = (on: boolean) => write({ redBinFreq: on ? 1 : 0, yellowBinFreq: on ? 1 : 0, greenBinFreq: on ? 1 : 0 });
   const payPer = plan === 0;
   const included = plan === 1 ? 5 : 3;
+  // v5: start with 1 general waste bin so the card never opens on an empty $0 quote.
+  // Switching onto the card re-applies its preset (all bins 0), so keep at least 1 bin whenever none are set.
+  const untouched = red + yellow + green + kitchen === 0;
+  useEffect(() => {
+    if (untouched) write({ redBins: 1 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [untouched]);
   return (
     <SCShell label="Bin cleans calculator">
       <SCSegment label="Plan" value={plan} onChange={setPlan} options={[{ key: 0, label: 'Per clean' }, { key: 1, label: 'Household' }, { key: 2, label: 'Lite' }]} />
@@ -284,7 +291,7 @@ function BinCalc({ S, set, setMany: _sm, scopeKey }: Props) {
           <SCSegment label="How often" value={regular ? 1 : 0} onChange={(v) => setRegular(v === 1)} options={[{ key: 0, label: 'One-off' }, { key: 1, label: 'Regular' }]} />
         </div>
       )}
-      <SCStepper label="General waste" hint={payPer ? (regular ? '$18 weekly' : '$25 each') : 'Red lid'} value={red} max={10} onChange={(n) => write({ redBins: n })} />
+      <SCStepper label="General waste" hint={payPer ? (regular ? '$18 weekly' : '$25 each') : 'Red lid'} value={untouched ? 1 : red} max={10} onChange={(n) => write({ redBins: n })} />
       <SCStepper label="Recycling" hint={payPer ? (regular ? '$15 fortnightly' : '$20 each') : 'Yellow lid'} value={yellow} max={10} onChange={(n) => write({ yellowBins: n })} />
       <SCStepper label="Garden waste" hint={payPer ? (regular ? '$17 monthly' : '$22 each') : 'Green lid'} value={green} max={10} onChange={(n) => write({ greenBins: n })} />
       <SCStepper label="Kitchen caddy" hint={wheelies === 0 ? 'Add a wheelie bin first' : '$7.50 each'} value={wheelies === 0 ? 0 : kitchen} max={wheelies === 0 ? 0 : 5} onChange={(n) => write({ kitchenBins: n })} />
