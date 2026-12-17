@@ -2370,7 +2370,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   )}
               </div>
               {/* Step progress indicator */}
-              {SERVICES_REFRESH ? <RefreshStepper step={S.step} /> : (
+              {/* v9 (SERVICES_REFRESH): the 1-2-3 step bar is redundant now that Choose + Job details share one screen. */}
+              {SERVICES_REFRESH ? null : (
               <div className="flex items-center gap-3 mt-6 select-none" aria-label="Quote progress">
                 {([
                   { n: 1, label: 'Choose' },
