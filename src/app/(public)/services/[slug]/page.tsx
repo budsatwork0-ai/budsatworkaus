@@ -5,6 +5,9 @@ import { publicTheme } from '@/lib/design-system/themes';
 import { cx } from '@/app/ui/theme';
 import { MARKETING_SERVICES, type MarketingServiceKey } from '@/lib/marketing-services';
 import { LOCAL_LANDING_PAGES, LOCAL_LANDING_PAGE_LIST } from '@/lib/local-landing-pages';
+import { WINDOW_CLEANING_DESCRIPTION, WINDOW_CLEANING_TITLE, WindowsLocalPage } from './WindowsLocalPage';
+
+const WINDOWS_REFRESH = process.env.NEXT_PUBLIC_SERVICES_REFRESH === '1';
 
 function ArrowRightIcon() {
   return (
@@ -37,6 +40,19 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
+  if (slug === 'windows' && WINDOWS_REFRESH) {
+    return {
+      title: { absolute: `${WINDOW_CLEANING_TITLE} | Buds At Work` },
+      description: WINDOW_CLEANING_DESCRIPTION,
+      alternates: { canonical: 'https://budsatwork.com/services/windows' },
+      openGraph: {
+        title: `${WINDOW_CLEANING_TITLE} | Buds At Work`,
+        description: WINDOW_CLEANING_DESCRIPTION,
+        url: 'https://budsatwork.com/services/windows',
+      },
+    };
+  }
+
   const landing = LOCAL_LANDING_PAGES[slug];
   if (landing) {
     return {
@@ -152,6 +168,10 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
 
   const svc = services[slug as Slug];
   if (!svc) notFound();
+
+  if (slug === 'windows' && WINDOWS_REFRESH) {
+    return <WindowsLocalPage service={svc} />;
+  }
 
   const schema = {
     '@context': 'https://schema.org',

@@ -13,6 +13,7 @@ import ServicesCoverflow from './ServicesCoverflow';
 import BeforeAfterSlider from './BeforeAfterSlider';
 import type { CarouselService } from './ServicesCarousel';
 import { HOME_FOUNDING_STORY } from './flags';
+import { SERVICES_REFRESH } from '@/app/(public)/services/components/shared/ServicesRefresh';
 
 const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], display: 'swap', preload: false });
 
@@ -334,6 +335,11 @@ function Proof({ hd }: { hd: boolean }) {
             <Link href="/services?service=windows" data-track="homepage_proof_window_quote_click" className="mt-6 inline-flex items-center gap-2 text-[15px] font-medium" style={{ color: ACC, fontFamily: SANS }}>
               Get a window quote <span aria-hidden>→</span>
             </Link>
+            {SERVICES_REFRESH && (
+              <Link href="/services/windows" data-track="homepage_window_learn_more" className="mt-3 flex items-center gap-2 text-[15px] font-medium" style={{ color: ACC, fontFamily: SANS }}>
+                Learn more about window cleaning <span aria-hidden>→</span>
+              </Link>
+            )}
           </div>
         </div>
         <div
@@ -357,6 +363,11 @@ function Proof({ hd }: { hd: boolean }) {
           <Link href="/services?service=windows" data-track="homepage_proof_window_quote_click" className="mt-6 inline-flex items-center gap-2 text-[15px] font-medium" style={{ color: ACC, fontFamily: SANS }}>
             Get a window quote <span aria-hidden>→</span>
           </Link>
+          {SERVICES_REFRESH && (
+            <Link href="/services/windows" data-track="homepage_window_learn_more" className="mt-3 flex items-center justify-end gap-2 text-[15px] font-medium" style={{ color: ACC, fontFamily: SANS }}>
+              Learn more about window cleaning <span aria-hidden>→</span>
+            </Link>
+          )}
         </div>
       </div>
     </section>

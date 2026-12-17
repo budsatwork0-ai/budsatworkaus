@@ -89,6 +89,13 @@ export function Footer() {
                   Services
                 </Link>
               </li>
+              {process.env.NEXT_PUBLIC_SERVICES_REFRESH === '1' && (
+                <li>
+                  <Link href="/services/windows" className="text-sm transition-opacity hover:opacity-75" style={{ color: brand.muted }}>
+                    Window cleaning
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link href="/pricing" className="text-sm transition-opacity hover:opacity-75" style={{ color: brand.muted }}>
                   Pricing

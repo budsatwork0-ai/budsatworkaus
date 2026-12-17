@@ -11,6 +11,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion, useInView, useMotionValue, useSpring } from 'framer-motion';
 import { publicTheme } from '@/lib/design-system/themes';
 import { MARKETING_SERVICE_LIST } from '@/lib/marketing-services';
+import { SERVICES_REFRESH } from '@/app/(public)/services/components/shared/ServicesRefresh';
 
 // Art-directed scenes, loaded only when HOME_HERO_SHEET_TRANSITION is on (preview).
 // HOME_STORY_SCENES false falls back to the earlier six-frame StorySections.
@@ -1061,8 +1062,11 @@ function StorySections({ ctaRef }: { ctaRef: React.RefObject<HTMLDivElement | nu
               : { src: '/images/window-clean-after.webp', alt: 'Window after a Buds At Work window clean' }}
           />
         </StoryFade>
-        <StoryFade delay={0.18} className="mt-7 text-center">
+        <StoryFade delay={0.18} className="mt-7 flex flex-col items-center gap-3 text-center">
           <MsLink href="/services?service=windows" track="homepage_proof_window_quote_click">Get a window quote</MsLink>
+          {SERVICES_REFRESH && (
+            <MsLink href="/services/windows" track="homepage_window_learn_more">Learn more about window cleaning</MsLink>
+          )}
         </StoryFade>
       </section>
 
@@ -1237,8 +1241,11 @@ function ModernSections({ ctaRef }: { ctaRef: React.RefObject<HTMLDivElement | n
             </div>
           </FadeUp>
           )}
-          <div ref={baLinkRef} className="mt-6 text-center">
+          <div ref={baLinkRef} className="mt-6 flex flex-col items-center gap-3 text-center">
             <MsLink href="/services?service=windows" track="homepage_proof_window_quote_click">Get a window quote</MsLink>
+            {SERVICES_REFRESH && (
+              <MsLink href="/services/windows" track="homepage_window_learn_more">Learn more about window cleaning</MsLink>
+            )}
           </div>
         </section>
 

@@ -21,6 +21,15 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  async redirects() {
+    return [
+      {
+        source: '/services/window-cleaning-logan',
+        destination: '/services/windows',
+        statusCode: 301,
+      },
+    ];
+  },
 };
 
 export default withSentryConfig(nextConfig, {

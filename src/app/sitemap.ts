@@ -31,7 +31,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     })),
-    ...LOCAL_LANDING_PAGE_LIST.map((page) => ({
+    // window-cleaning-logan 301s to /services/windows. Keep the route, omit the duplicate URL.
+    ...LOCAL_LANDING_PAGE_LIST.filter((page) => page.slug !== 'window-cleaning-logan').map((page) => ({
       url: `${baseUrl}/services/${page.slug}`,
       lastModified: new Date(),
       changeFrequency: 'monthly' as const,
