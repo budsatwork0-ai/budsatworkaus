@@ -222,6 +222,7 @@ import {
 // Extracted modules - Standalone components
 import { LiveOrdersStrip } from './components/shared/LiveOrdersStrip';
 import { ServiceAddressInput } from './components/shared/ServiceAddressInput';
+import { SimpleQuoteSubmit } from './components/shared/SimpleQuoteSubmit';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
@@ -697,13 +698,19 @@ function ServicesPageContent() {
   }, [S.step, S.service, S.scope, trackQuoteEvent]);
   const [laundryIroningOpen, setLaundryIroningOpen] = useState(false);
   // Step 3: controls whether the optional Availability + Notes cards are expanded
-  const [s3DetailsOpen, setS3DetailsOpen] = useState(true);
+  // v11 (SERVICES_REFRESH): the optional section starts collapsed so Step 3 fits on one screen.
+  const [s3DetailsOpen, setS3DetailsOpen] = useState(!SERVICES_REFRESH);
+  // v11 (SERVICES_REFRESH): compact top summary "Details" toggle + whether Request quote was tapped.
+  const [s3SummaryOpen, setS3SummaryOpen] = useState(false);
+  const [s3SubmitAttempted, setS3SubmitAttempted] = useState(false);
 
   // Step 3: autofocus first empty required field on mount (skip if user is signed in and pre-filled).
   // For authenticated users, wait until profile hydration completes so we never autofocus a field
   // that is about to be filled, which would trigger blur → validation error before the user acts.
   useEffect(() => {
     if (S.step !== 3) return;
+    // v11 (SERVICES_REFRESH): don't pop the keyboard / focus a field on arrival.
+    if (SERVICES_REFRESH) return;
     if (authedUser && !profileHydrated) return;
     const alreadyFilled = authedUser && S.fullName?.trim() && S.email?.trim() && S.phone?.trim();
     if (!alreadyFilled) {
@@ -1988,6 +1995,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
    ========================= */
 
   const handleSubmitQuote = async (isGuest = false, guestToken = '', guestMeta?: GuestSubmitMeta) => {
+    if (SERVICES_REFRESH) setS3SubmitAttempted(true);
     const normalisedPhone = S.phone.replace(/\D+/g, '').replace(/^61/, '0');
     const ndisForwardEmail = S.ndisForwardEmail.trim().toLowerCase();
     const hasValidNdisForwardEmail =
@@ -2343,7 +2351,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           className={cls(
             'relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8 overflow-x-hidden',
             compactYardTop ? 'pt-0 pb-10' : SERVICES_REFRESH ? 'pt-4 pb-10 md:pt-8' : 'py-10',
-            SERVICES_REFRESH && S.step === 2 ? 'pb-10' : (!yardActive && S.step >= 2 ? 'pb-[12rem]' : '')
+            SERVICES_REFRESH && S.step >= 2 ? 'pb-10' : (!yardActive && S.step >= 2 ? 'pb-[12rem]' : '')
           )}
         >
           <div className="relative">
@@ -4712,11 +4720,93 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             Add a preset on Step 2 to see an estimate.
           </div>
         ) : (
-          <div className="grid lg:grid-cols-3 gap-6 min-w-0">
+          <div className={SERVICES_REFRESH ? 'mx-auto w-full max-w-xl min-w-0' : 'grid lg:grid-cols-3 gap-6 min-w-0'}>
             {/* MAIN: form */}
-            <div className="min-w-0 lg:col-span-2 space-y-4 lg:order-1">
+            <div className={SERVICES_REFRESH ? 'min-w-0 space-y-3' : 'min-w-0 lg:col-span-2 space-y-4 lg:order-1'}>
+              {/* v11 (SERVICES_REFRESH): compact 1-line summary at the top, details collapsed by default. */}
+              {SERVICES_REFRESH && (
+                <div className="rounded-2xl border border-black/10 bg-white/90 shadow-[0_1px_3px_rgba(15,23,42,0.05)]" data-testid="simple-step3-summary">
+                  <div className="flex items-center gap-2 px-3 py-2.5">
+                    <button
+                      type="button"
+                      onClick={() => goToStep(2)}
+                      className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                      aria-label="Back to scope"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+                    </button>
+                    <div className="min-w-0 flex-1 truncate text-[15px] font-semibold text-slate-900">
+                      {SERVICES.find((x) => x.key === S.service)?.label ?? S.service}
+                      <span className="mx-1.5 font-normal text-slate-400">·</span>
+                      <span style={{ color: 'var(--accent)' }}>{priceLabel}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => goToStep(2)}
+                      className="flex-shrink-0 px-1.5 text-[12px] font-medium text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-700"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setS3SummaryOpen((v) => !v)}
+                      aria-expanded={s3SummaryOpen}
+                      aria-controls="s3-summary-details"
+                      className="flex flex-shrink-0 items-center gap-1 rounded-full border border-black/10 bg-slate-50 px-2.5 py-1 text-[12px] font-medium text-slate-700 hover:bg-slate-100"
+                      data-testid="simple-step3-details-toggle"
+                    >
+                      Details
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={cls('transition-transform', s3SummaryOpen ? 'rotate-180' : '')} aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+                    </button>
+                  </div>
+                  {s3SummaryOpen && (
+                    <div id="s3-summary-details" className="border-t border-black/5 px-3 pb-3 pt-2.5" data-testid="simple-step3-details">
+                      <div className="mb-2 flex items-center justify-between gap-2 text-[12px] text-slate-500">
+                        <span className="truncate">
+                          {S.context === 'commercial' && S.service === 'cleaning'
+                            ? (S.commercialCleaningType ? COMM_LABELS[S.commercialCleaningType]?.title ?? S.commercialCleaningType : 'Office & Corporate')
+                            : S.service === 'cleaning' && S.context !== 'commercial'
+                            ? (RESIDENTIAL_CLEANING_SCOPE_LABELS[S.scope] ?? S.scope)
+                            : (SCOPES_BY_SERVICE[S.service]?.find((s) => s.key === S.scope)?.label ?? S.scope)}
+                        </span>
+                        <span className="flex-shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-800">{serviceContextLabel}</span>
+                      </div>
+                      <div className="space-y-1 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2">
+                        {S.service === 'yard' && refreshWheelieBins(S) > 0 ? (
+                          <>
+                            <S3_Row k="Yard care" v={fmtAUD(effectivePrice)} />
+                            <S3_Row k={`Wheelie bin clean × ${refreshWheelieBins(S)}`} v={fmtAUD(refreshWheelieBins(S) * REFRESH_WHEELIE_BIN_PRICE)} />
+                          </>
+                        ) : S.service !== 'yard' ? (
+                          renderPriceBreakdown()
+                        ) : (
+                          <S3_Row k={`${SERVICES.find((x) => x.key === S.service)?.label ?? 'Yard care'}${(S.yardJobs?.length ?? 0) > 0 ? ` · ${S.yardJobs.length} site${S.yardJobs.length === 1 ? '' : 's'}` : ''}`} v={priceLabel} />
+                        )}
+                        <div className="my-1 h-[1px] bg-slate-200/70" />
+                        <S3_Row k="Total" v={priceLabel} bold />
+                      </div>
+                      {S.service === 'yard' && !isNdisContext && (S.yardJobs?.length ?? 0) > 0 && (
+                        <>
+                          <YardZonesPreview jobs={S.yardJobs} className="mt-3" />
+                          <div className="mt-1 text-[11px] text-slate-500">
+                            Your drawn zones ({S.yardJobs.length} site{S.yardJobs.length === 1 ? '' : 's'})
+                          </div>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-black/15 bg-white/70 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-white"
+                        onClick={() => goToStep(2)}
+                      >
+                        {S.service === 'yard' && !isNdisContext ? 'Edit zones or scope' : 'Edit scope or inclusions'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Header */}
-              <div className="pb-1">
+              <div className={SERVICES_REFRESH ? 'hidden' : 'pb-1'}>
                 <h3 className="text-xl sm:text-2xl font-semibold text-slate-900">
                   Almost there
                 </h3>
@@ -4728,8 +4818,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               </div>
 
               {/* Contact */}
-              <S3_Card>
-                <div className="flex items-center gap-2.5 mb-4">
+              <S3_Card className={SERVICES_REFRESH ? (isNdisContext ? '' : 'rounded-b-none border-b-0 !pb-0') : ''}>
+                <div className={SERVICES_REFRESH ? 'hidden' : 'flex items-center gap-2.5 mb-4'}>
                   <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-slate-900 text-white text-[10px] font-bold" aria-hidden="true">1</span>
                   <S3_Title>Your details</S3_Title>
                 </div>
@@ -4748,8 +4838,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     Add your phone number to continue
                   </div>
                 )}
-                <div className="grid sm:grid-cols-2 gap-3">
-                  <div>
+                <div className={SERVICES_REFRESH ? "grid gap-3" : "grid sm:grid-cols-2 gap-3"}>
+                  <div className={SERVICES_REFRESH ? "order-1" : ""}>
                     <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="s3-fullname">Full name <span className="text-red-500">*</span></label>
                     <input
                       id="s3-fullname"
@@ -4757,7 +4847,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       autoComplete="name"
                       className={cls(
                         "w-full rounded-xl border bg-white/80 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--accent)]/40 focus:border-[color:var(--accent)]",
-                        fieldTouched.fullName && (!authedUser || profileHydrated) && !S.fullName.trim() ? "border-red-400" : "border-black/10"
+                        (SERVICES_REFRESH ? s3SubmitAttempted : fieldTouched.fullName) && (!authedUser || profileHydrated) && !S.fullName.trim() ? "border-red-400" : "border-black/10"
                       )}
                       placeholder="Jane Smith"
                       value={S.fullName}
@@ -4767,14 +4857,14 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       required
                       aria-required="true"
                     />
-                    {fieldTouched.fullName && (!authedUser || profileHydrated) && !S.fullName.trim() && (
+                    {(SERVICES_REFRESH ? s3SubmitAttempted : fieldTouched.fullName) && (!authedUser || profileHydrated) && !S.fullName.trim() && (
                       <div className="text-[11px] text-red-600 mt-1">Full name is required.</div>
                     )}
                     {S.fullName.trim().length > 0 && S.fullName.trim().length < 2 && (
                       <div className="text-[11px] text-red-600 mt-1">Please enter your full name.</div>
                     )}
                   </div>
-                  <div>
+                  <div className={SERVICES_REFRESH ? "order-3" : ""}>
                     <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="s3-email">Email <span className="text-red-500">*</span></label>
                     <input
                       id="s3-email"
@@ -4782,7 +4872,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       autoComplete="email"
                       className={cls(
                         "w-full rounded-xl border bg-white/80 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--accent)]/40 focus:border-[color:var(--accent)]",
-                        fieldTouched.email && (!authedUser || profileHydrated) && !S.email.trim() ? "border-red-400" : "border-black/10"
+                        (SERVICES_REFRESH ? s3SubmitAttempted : fieldTouched.email) && (!authedUser || profileHydrated) && !S.email.trim() ? "border-red-400" : "border-black/10"
                       )}
                       placeholder="jane@example.com"
                       value={S.email}
@@ -4795,7 +4885,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       required
                       aria-required="true"
                     />
-                    {fieldTouched.email && (!authedUser || profileHydrated) && !S.email.trim() && (
+                    {(SERVICES_REFRESH ? s3SubmitAttempted : fieldTouched.email) && (!authedUser || profileHydrated) && !S.email.trim() && (
                       <div className="text-[11px] text-red-600 mt-1">Email is required.</div>
                     )}
                     {S.email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email) && (
@@ -4807,7 +4897,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       </div>
                     )}
                   </div>
-                  <div className="sm:col-span-2">
+                  <div className={SERVICES_REFRESH ? "order-2" : "sm:col-span-2"}>
                     <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="s3-phone">Phone <span className="text-red-500">*</span></label>
                     <input
                       id="s3-phone"
@@ -4815,7 +4905,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       autoComplete="tel"
                       className={cls(
                         "w-full rounded-xl border bg-white/80 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--accent)]/40 focus:border-[color:var(--accent)]",
-                        fieldTouched.phone && (!authedUser || profileHydrated) && !S.phone.trim() ? "border-red-400" : "border-black/10"
+                        (SERVICES_REFRESH ? s3SubmitAttempted : fieldTouched.phone) && (!authedUser || profileHydrated) && !S.phone.trim() ? "border-red-400" : "border-black/10"
                       )}
                       placeholder="04XX XXX XXX"
                       onBlur={() => touchField('phone')}
@@ -4834,7 +4924,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       required
                       aria-required="true"
                     />
-                    {fieldTouched.phone && (!authedUser || profileHydrated) && !S.phone.trim() && (
+                    {(SERVICES_REFRESH ? s3SubmitAttempted : fieldTouched.phone) && (!authedUser || profileHydrated) && !S.phone.trim() && (
                       <div className="text-[11px] text-red-600 mt-1">Phone is required.</div>
                     )}
                     {S.phone.replace(/\D+/g, '').length > 0 && S.phone.replace(/\D+/g, '').length < 10 && (
@@ -4955,8 +5045,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               )}
 
               {/* Location & access */}
-              <S3_Card>
-                <div className="flex items-center gap-2.5 mb-3">
+              <S3_Card className={SERVICES_REFRESH ? (isNdisContext ? '' : 'rounded-t-none border-t-0 !pt-3') : ''}>
+                <div className={SERVICES_REFRESH ? 'hidden' : 'flex items-center gap-2.5 mb-3'}>
                   <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-slate-900 text-white text-[10px] font-bold" aria-hidden="true">{isNdisContext ? 3 : 2}</span>
                   <S3_Title>Service address</S3_Title>
                 </div>
@@ -5003,12 +5093,13 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       onClear={() => {
                         setMany({ address: '', region: '' });
                       }}
+                      compact={SERVICES_REFRESH}
                     />
                   )}
                   {renderMmmStatus()}
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-black/5">
+                <div className={SERVICES_REFRESH ? 'hidden' : 'mt-4 pt-3 border-t border-black/5'}>
                   <div className="text-xs font-medium text-slate-600 mb-2">Access &amp; site notes</div>
                   <div className="flex flex-wrap gap-2">
                     {ACCESS_TOGGLES.map(({ key, label }) => (
@@ -5049,8 +5140,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 >
                   <span className="flex items-center gap-2.5">
                     <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border border-dashed border-slate-400 text-slate-500 text-xs font-medium" aria-hidden="true">+</span>
-                    <span className="font-medium text-slate-700">Optional extras</span>
-                    <span className="text-slate-400 text-[11px] font-normal">scheduling, notes, photos</span>
+                    <span className="font-medium text-slate-700">{SERVICES_REFRESH ? 'Optional notes, access or preferred day' : 'Optional extras'}</span>
+                    {!SERVICES_REFRESH && <span className="text-slate-400 text-[11px] font-normal">scheduling, notes, photos</span>}
                     {(S.preferredAvailability?.length > 0 || S.notes.trim()) && (
                       <span className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800 font-medium">
                         {[S.preferredAvailability?.length > 0 && 'availability', S.notes.trim() && 'notes'].filter(Boolean).join(' · ')}
@@ -5068,6 +5159,32 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 
                 {s3DetailsOpen && (
                   <S3_Card className="mt-2 space-y-0">
+                    {SERVICES_REFRESH && (
+                      <div className="mb-4 pb-4 border-b border-black/5">
+                        <div className="text-xs font-medium text-slate-700 mb-2">Access &amp; site notes</div>
+                        <div className="flex flex-wrap gap-2">
+                          {ACCESS_TOGGLES.map(({ key, label }) => (
+                            <button
+                              key={key}
+                              type="button"
+                              className={cls(
+                                'px-2.5 py-1 rounded-full text-xs border',
+                                S[key]
+                                  ? 'border-[color:var(--accent)] bg-white'
+                                  : 'border-black/10 bg-white/70'
+                              )}
+                              onClick={() => {
+                                const next = !S[key];
+                                set(key, next);
+                                trackQuoteEvent('quote_step3_access_toggle', { field: key, value: next });
+                              }}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     {/* Availability */}
                     <div>
                       <div className="text-xs font-medium text-slate-700 mb-2">When works best?</div>
@@ -5180,14 +5297,42 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 )}
               </div>
 
+              {/* v11 (SERVICES_REFRESH): one green submit button, quiet Turnstile, no account clutter. */}
+              {SERVICES_REFRESH && (
+                !authedUser && guestSubmitSuccess ? (
+                  <div className="py-4 text-center space-y-1.5" data-testid="simple-step3-success">
+                    <p className="text-[15px] font-semibold text-slate-800">✓ Quote submitted</p>
+                    <p className="text-[12px] text-slate-400 leading-snug">
+                      We&apos;ll be in touch at <span className="text-slate-600">{guestSubmitSuccess.email}</span>
+                    </p>
+                    <button
+                      className="text-[11.5px] text-slate-400 hover:text-slate-600 transition-colors"
+                      onClick={() => { dispatch({ type: 'reset' }); setGuestSubmitSuccess(null); }}
+                    >
+                      Start another quote
+                    </button>
+                  </div>
+                ) : (
+                  <SimpleQuoteSubmit
+                    priceLabel={priceLabel}
+                    authed={!!authedUser}
+                    loading={isCheckoutLoading}
+                    onGuestSubmit={(token, meta) => void handleSubmitQuote(true, token, meta)}
+                    onAuthedSubmit={() => void handleSubmitQuote(false)}
+                    onBack={() => goToStep(2)}
+                  />
+                )
+              )}
+
               {/* Reassurance banner */}
-              <div className="flex items-center gap-2.5 rounded-xl border border-black/5 bg-slate-50/70 px-4 py-3 text-[11px] text-slate-500">
+              <div className={SERVICES_REFRESH ? 'hidden' : 'flex items-center gap-2.5 rounded-xl border border-black/5 bg-slate-50/70 px-4 py-3 text-[11px] text-slate-500'}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-shrink-0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 <span>No payment now — we confirm times and any price changes before work begins. Typically within 2 hours on business days.</span>
               </div>
             </div>
 
             {/* SIDEBAR */}
+            {!SERVICES_REFRESH && (
             <aside className={cls('min-w-0 lg:col-span-1 h-fit lg:order-2', !yardActive && 'lg:sticky lg:top-6')}>
               <S3_Card className="relative overflow-hidden">
                 <div
@@ -5587,6 +5732,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 </div>
               </S3_Card>
             </aside>
+            )}
           </div>
         )}
       </div>
@@ -5611,11 +5757,12 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 
 {/* Spacer for sticky footers */}
 {(S.step === 2 || S.step === 3) && (
-  <div className={SERVICES_REFRESH && S.step === 2 ? 'h-8' : S.service === 'yard' && S.step === 2 ? 'h-48 md:h-36' : 'h-32 md:h-36'} />
+  <div className={SERVICES_REFRESH && S.step >= 2 ? 'h-8' : S.service === 'yard' && S.step === 2 ? 'h-48 md:h-36' : 'h-32 md:h-36'} />
 )}
 
 {/* ── Sticky quote-summary bar — STEP 3 (mobile-only: sidebar covers desktop) ── */}
-{S.step === 3 && (
+{/* v11 (SERVICES_REFRESH): hidden on Step 3 so it never covers fields or competes with "Request quote". */}
+{S.step === 3 && !SERVICES_REFRESH && (
   <div
     className="lg:hidden fixed left-0 right-0 pointer-events-none z-40"
     style={{ bottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}

@@ -8,11 +8,13 @@ type Props = {
   address: string;
   onAddressChange: (address: string, suburb: string, coords?: { lat: number; lng: number }) => void;
   onClear: () => void;
+  /** v11 SERVICES_REFRESH Step 3: render one plain input with a "Service address" label (no nested box). */
+  compact?: boolean;
 };
 
 type ConfirmationSource = 'none' | 'google' | 'manual' | 'saved';
 
-export function ServiceAddressInput({ address, onAddressChange, onClear }: Props) {
+export function ServiceAddressInput({ address, onAddressChange, onClear, compact = false }: Props) {
   const inputId = React.useId();
   const inputRef = React.useRef<HTMLInputElement | null>(null);
   const autocompleteRef = React.useRef<google.maps.places.Autocomplete | null>(null);
@@ -193,6 +195,29 @@ export function ServiceAddressInput({ address, onAddressChange, onClear }: Props
     onAddressChange(trimmed, '');
   }
 
+  if (confirmed && inputValue.trim() && compact) {
+    const verified = confirmationSource === 'google';
+    return (
+      <div aria-live="polite">
+        <div className="block text-xs font-medium text-slate-600 mb-1">Service address</div>
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 px-3 py-2.5">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
+            <path d="M20 6L9 17l-5-5" />
+          </svg>
+          <span className="min-w-0 flex-1 break-words text-sm text-slate-800">{inputValue}</span>
+          <button
+            type="button"
+            onClick={handleClear}
+            className="shrink-0 text-[11px] font-medium text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-700"
+          >
+            Change
+          </button>
+        </div>
+        {verified ? <span className="sr-only">Google verified</span> : null}
+      </div>
+    );
+  }
+
   if (confirmed && inputValue.trim()) {
     const verified = confirmationSource === 'google';
 
@@ -238,6 +263,68 @@ export function ServiceAddressInput({ address, onAddressChange, onClear }: Props
             Change
           </button>
         </div>
+      </div>
+    );
+  }
+
+  if (compact) {
+    return (
+      <div>
+        <label htmlFor={inputId} className="block text-xs font-medium text-slate-600 mb-1">
+          Service address
+        </label>
+        <div className="relative">
+          <input
+            id={inputId}
+            ref={inputRef}
+            type="text"
+            value={inputValue}
+            placeholder="e.g. 12 Example Street, Shailer Park"
+            onChange={(event) => {
+              setInputValue(event.target.value);
+              setError(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                if (inputValue.trim().length >= 5) handleManualConfirm();
+              }
+            }}
+            className={cls(
+              'w-full rounded-xl border bg-white/80 px-3 py-2.5 pr-14 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400',
+              'focus:border-[color:var(--accent)] focus:ring-2 focus:ring-[color:var(--accent)]/40',
+              error ? 'border-red-300' : 'border-black/10'
+            )}
+            autoComplete="street-address"
+            aria-describedby={error ? `${inputId}-error` : undefined}
+          />
+          {inputValue && (
+            <button
+              type="button"
+              onClick={() => {
+                setInputValue('');
+                setError(null);
+                inputRef.current?.focus();
+              }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md px-1.5 py-1 text-[11px] font-medium text-slate-400 transition-colors hover:text-slate-700"
+              aria-label="Clear address"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        {error ? (
+          <p id={`${inputId}-error`} className="mt-1 text-[11px] leading-4 text-red-600">{error}</p>
+        ) : inputValue.trim().length >= 5 ? (
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleManualConfirm}
+            className="mt-1 text-[11px] font-semibold text-emerald-700 underline decoration-emerald-200 underline-offset-2"
+          >
+            Use this address
+          </button>
+        ) : null}
       </div>
     );
   }
