@@ -4609,16 +4609,15 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             {/* v4: yard map sheet (the original map lives in step 2 content, which v4 replaces). */}
             {S.service === 'yard' && !isNdisContext && yardSheetMode && (
               <>
+                <div data-testid="yard-map-sheet" data-open={yardSheetOpen ? 'true' : 'false'} aria-hidden={!yardSheetOpen}>
                 <StableMapSlot
                   className={cls('fixed inset-0 z-[100] h-[100dvh] w-full bg-black', yardSheetOpen ? '' : 'invisible pointer-events-none')}
                   style={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, height: '100dvh', zIndex: yardSheetOpen ? 100 : -1 }}
-                  aria-hidden={!yardSheetOpen}
-                  data-testid="yard-map-sheet"
-                  data-open={yardSheetOpen ? 'true' : 'false'}
                 >
                   {mapIframe}
                   {calculatingOverlay}
                 </StableMapSlot>
+                </div>
                 {yardSheetOpen && <button
                   type="button"
                   onClick={() => { postMessageToIframe({ type: 'YARD_TOGGLE_DRAWING', enabled: false }); setYardSheetOpen(false); }}
