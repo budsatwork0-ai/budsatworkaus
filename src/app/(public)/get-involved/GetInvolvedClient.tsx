@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import SponsorModal from './SponsorModal';
-import { GET_INVOLVED_ENQUIRY_ENABLED, WorkEnquiryForm } from './WorkEnquiryForm';
+import { GET_INVOLVED_ENQUIRY_ENABLED } from './WorkEnquiryForm';
+import GetInvolvedRefresh from './GetInvolvedRefresh';
 import type { FundraisingItem } from '@/app/api/fundraising/route';
 import type { SiteImpactStats } from '@/app/api/site-impact-stats/route';
 import type { SocialProofItem } from '@/app/api/social-proof/route';
@@ -701,7 +702,12 @@ function Milestone({
   );
 }
 
-export default function GetInvolvedClient({ items, stats, socialItems, heroImageUrl }: Props) {
+export default function GetInvolvedClient(props: Props) {
+  if (GET_INVOLVED_ENQUIRY_ENABLED) return <GetInvolvedRefresh />;
+  return <GetInvolvedLegacy {...props} />;
+}
+
+function GetInvolvedLegacy({ items, stats, socialItems, heroImageUrl }: Props) {
   const [showSponsorModal, setShowSponsorModal] = useState(false);
   const [donating, setDonating] = useState(false);
   const [heroMissing, setHeroMissing] = useState(false);
@@ -809,12 +815,6 @@ export default function GetInvolvedClient({ items, stats, socialItems, heroImage
               <a href="#meet-silvan" data-track="get_involved_meet_silvan_click" data-track-label="Meet Silvan" className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-white/50 bg-white/12 px-7 py-3 text-sm font-black text-white backdrop-blur-sm transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                 Meet Silvan
               </a>
-              {GET_INVOLVED_ENQUIRY_ENABLED && (
-                <a href="#work-with-us" data-track="get_involved_enquiry_click" data-track-label="Work with us" className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-white/50 bg-white/12 px-7 py-3 text-sm font-black text-white backdrop-blur-sm transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                  Work with us
-                  <Arrow />
-                </a>
-              )}
             </div>
           </div>
 
@@ -850,21 +850,6 @@ export default function GetInvolvedClient({ items, stats, socialItems, heroImage
           </div>
         </div>
       </section>
-
-      {GET_INVOLVED_ENQUIRY_ENABLED && (
-        <section id="work-with-us" className="scroll-mt-28 px-4 py-16 md:px-8 md:py-24" style={{ background: '#fff' }}>
-          <div className="mx-auto max-w-xl">
-            <SectionIntro
-              eyebrow="Work with us"
-              title="Interested in working with us?"
-              body="For participants, families and support coordinators. Leave your name and phone, and we'll call you back."
-            />
-            <div className="mt-8">
-              <WorkEnquiryForm />
-            </div>
-          </div>
-        </section>
-      )}
 
       <section id="meet-silvan" className="px-4 py-18 md:px-8 md:py-24" style={{ background: c.paper }}>
         <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.92fr_1.08fr] lg:items-center">
