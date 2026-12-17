@@ -1,5 +1,6 @@
 'use client';
 
+import { SCShell, SCSegment, SCStepper, SCCycle, SCMore, SCFooter } from './components/shared/SimpleCalc';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
@@ -3047,6 +3048,77 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             const isOverridden = S.ndisHoursOrigin === 'manual' && hours !== suggested;
             const showRegionPicker = showManualNdisRegion || S.ndisRegionSource === 'manual';
 
+            if (SERVICES_REFRESH) {
+              // v5: NDIS cards use the same simple calculator layout as Window Cleaning. Rates and hours logic unchanged.
+              return (
+                <section aria-labelledby="ndis-step2-heading" className="overflow-hidden rounded-[24px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_rgba(0,0,0,0.06)]" style={{ fontFamily: PREMIUM_FONT }}>
+                  <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-emerald-50 to-emerald-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={S.service === 'cleaning' ? '/images/services/home-cleaning.webp' : '/images/services/yard-garden.webp'} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                  </div>
+                  <div className="space-y-3 px-5 pb-5 pt-4">
+                    <div>
+                      <div id="ndis-step2-heading" className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-slate-900">{S.service === 'cleaning' ? 'NDIS Cleaning' : 'NDIS Yard Care'}</div>
+                      <p className="mt-1 text-[15px] text-slate-500">{S.service === 'cleaning' ? 'Household cleaning, billed by the hour' : 'Mowing and garden care, billed by the hour'}</p>
+                    </div>
+                    <SCShell label={S.service === 'cleaning' ? 'NDIS cleaning calculator' : 'NDIS yard calculator'}>
+                      <SCSegment
+                        label={S.service === 'yard' ? 'Growth level' : 'Property condition'}
+                        options={S.service === 'yard'
+                          ? [{ key: 'tidy', label: 'Maintained' }, { key: 'lived_in', label: 'Standard' }, { key: 'reset', label: 'Overgrown' }]
+                          : [{ key: 'tidy', label: 'Tidy' }, { key: 'lived_in', label: 'Lived-in' }, { key: 'reset', label: 'Reset' }]}
+                        value={S.ndisCondition}
+                        onChange={(k) => setMany({ ndisCondition: k as typeof S.ndisCondition })}
+                      />
+                      {S.service === 'cleaning' ? (
+                        <>
+                          <SCStepper label="Bedrooms" value={S.ndisPropertyBedrooms} min={0} max={8} onChange={(n) => setMany({ ndisPropertyBedrooms: n })} />
+                          <SCStepper label="Bathrooms" value={S.ndisPropertyBathrooms} min={0} max={6} onChange={(n) => setMany({ ndisPropertyBathrooms: n })} />
+                          <SCStepper label="Living rooms" value={S.ndisPropertyLiving} min={0} max={5} onChange={(n) => setMany({ ndisPropertyLiving: n })} />
+                          <SCMore label="More rooms">
+                            <SCStepper label="Kitchens" value={S.ndisPropertyKitchens} min={0} max={3} onChange={(n) => setMany({ ndisPropertyKitchens: n })} />
+                            <SCStepper label="Laundry" value={S.ndisPropertyLaundry} min={0} max={2} onChange={(n) => setMany({ ndisPropertyLaundry: n })} />
+                            <SCStepper label="Storeys" value={S.ndisPropertyStoreys} min={1} max={3} onChange={(n) => setMany({ ndisPropertyStoreys: n })} />
+                          </SCMore>
+                        </>
+                      ) : (
+                        <SCCycle
+                          label="Yard size"
+                          options={[{ key: 'small', label: 'Small' }, { key: 'medium', label: 'Medium' }, { key: 'large', label: 'Large' }, { key: 'xlarge', label: 'X-Large' }]}
+                          value={S.ndisYardSize}
+                          onChange={(k) => setMany({ ndisYardSize: k as typeof S.ndisYardSize })}
+                        />
+                      )}
+                      <SCCycle
+                        label="When"
+                        hint={NDIS_RATE_LABELS[S.ndisRateSlot]}
+                        options={[{ key: 'weekday_day', label: 'Weekday' }, { key: 'saturday', label: 'Saturday' }, { key: 'sunday', label: 'Sunday' }, { key: 'public_holiday', label: 'Public hol.' }]}
+                        value={S.ndisRateSlot}
+                        onChange={(k) => setMany({ ndisRateSlot: k as typeof S.ndisRateSlot })}
+                      />
+                      <SCStepper
+                        label="Hours"
+                        hint={isOverridden ? 'Suggested ' + fmtHours(suggested) + ' hr' : 'Suggested for your home'}
+                        value={hours}
+                        min={NDIS_MIN_HOURS}
+                        max={NDIS_MAX_HOURS}
+                        step={STEP}
+                        unit="hr"
+                        onChange={(n) => bumpHours(n)}
+                      />
+                      {isOverridden && (
+                        <button type="button" onClick={applySuggested} className="text-[13px] font-medium text-emerald-700">Use suggested hours</button>
+                      )}
+                      <SCFooter
+                        total={subtotal}
+                        note={'NDIS rate · ' + NDIS_MIN_HOURS + ' hr min'}
+                        fine={fmtHours(hours) + ' hr × $' + effectiveRate.toFixed(2) + '/hr · ' + NDIS_REGION_LABELS[S.ndisRegion]}
+                      />
+                    </SCShell>
+                  </div>
+                </section>
+              );
+            }
             return (
               <section aria-labelledby="ndis-step2-heading" className="space-y-5">
                 {ALL_CARDS_SHELL && PREMIUM_UI && (
@@ -3962,7 +4034,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
         const yardSimplePanel = (simpleYard || SERVICES_REFRESH) ? (
           <div className="rounded-[24px] border border-black/[0.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_36px_rgba(0,0,0,0.05)] space-y-4" style={{ fontFamily: PREMIUM_FONT }}>
             {ALL_CARDS_SHELL ? (() => {
-              const ready = hasZones || (yardIsArea && (S.manualYardAreaM2 ?? 0) > 0);
+              const ready = hasZones || (!SERVICES_REFRESH && yardIsArea && (S.manualYardAreaM2 ?? 0) > 0);
               let fromPrice = 0;
               try { fromPrice = SERVICES_REFRESH && S.service !== 'yard'
                   ? calculateServicePrice('yard_mow', { ...S, service: 'yard', scope: 'yard_mow', manualYardAreaM2: YARD_SIZE_BUCKETS[0].areaM2, yardArea: YARD_SIZE_BUCKETS[0].areaM2 } as any).price
@@ -4022,7 +4094,48 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 </button>
               ))}
             </div>
-            {yardIsArea ? (
+            {SERVICES_REFRESH && (hasZones ? (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4" data-testid="yard-measured">
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <div className="text-[12px] text-slate-500">Measured on map</div>
+                    <div className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 tabular-nums">{measuredM2.toLocaleString()} {yardIsArea ? 'm²' : 'm'}</div>
+                  </div>
+                  {!!priceLabel && (
+                    <div className="text-right">
+                      <div className="text-[12px] text-slate-500">No GST</div>
+                      <div className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 tabular-nums">{priceLabel}</div>
+                    </div>
+                  )}
+                </div>
+                <button type="button" onClick={openYardSheet} className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-full border border-black/[0.08] bg-white text-[14px] font-medium text-slate-900 active:scale-[0.98]">
+                  <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" /></svg>
+                  Edit on map
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={openYardSheet} data-testid="yard-draw-card" className="group block w-full overflow-hidden rounded-2xl border border-emerald-200 bg-white text-left shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-transform active:scale-[0.98]">
+                <div aria-hidden className="relative h-24 w-full overflow-hidden bg-emerald-50" style={{ backgroundImage: 'linear-gradient(rgba(16,185,129,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(16,185,129,0.12) 1px, transparent 1px)', backgroundSize: '18px 18px' }}>
+                  <svg className="absolute inset-0 h-full w-full" viewBox="0 0 320 96" preserveAspectRatio="xMidYMid slice" fill="none">
+                    <path d="M70 70 L110 22 L210 18 L250 58 L180 80 Z" fill="rgba(16,185,129,0.18)" stroke="rgb(5,150,105)" strokeWidth="2.5" strokeDasharray="6 5" strokeLinejoin="round" />
+                    {[[70,70],[110,22],[210,18],[250,58],[180,80]].map(([x, y]) => <circle key={x + '-' + y} cx={x} cy={y} r="4.5" fill="white" stroke="rgb(5,150,105)" strokeWidth="2.5" />)}
+                  </svg>
+                  <span className="absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-emerald-600 text-white shadow-[0_6px_18px_rgba(5,150,105,0.35)]">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0112 2.5a7 7 0 017 7C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 px-4 py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[16px] font-semibold tracking-[-0.01em] text-slate-900">{yardIsArea ? 'Draw your yard on the map' : 'Trace it on the map'}</div>
+                    <div className="text-[13px] text-slate-500">{yardIsArea ? 'Outline your lawn for an instant quote' : 'Hedges and gutters are priced by length'}</div>
+                  </div>
+                  <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
+                  </span>
+                </div>
+              </button>
+            ))}
+            {!SERVICES_REFRESH && (yardIsArea ? (
               <div>
                 <div className="mb-2 text-[15px] font-medium text-slate-900">How big is your yard?</div>
                 <div className="grid grid-cols-2 gap-2">
@@ -4049,8 +4162,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               </div>
             ) : (
               <p className="text-[14px] text-slate-500">{yardSheetMode ? 'Hedges and gutters are priced by length. Outline them on the map.' : 'Hedges and gutters are priced by length. Outline them on the map below.'}</p>
-            )}
-            {yardSheetMode && (
+            ))}
+            {!SERVICES_REFRESH && yardSheetMode && (
               hasZones ? (
                 <button type="button" onClick={openYardSheet} className="flex w-full items-center justify-between rounded-2xl bg-emerald-50/60 px-3 py-2.5 text-left">
                   <span className="text-[14px] font-medium text-slate-900">{measuredM2.toLocaleString()} {yardIsArea ? 'm²' : 'm'} measured</span>
@@ -4062,7 +4175,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 </button>
               )
             )}
-            {yardIsArea && !yardSheetMode && (
+            {!SERVICES_REFRESH && yardIsArea && !yardSheetMode && (
               <button type="button" onClick={() => setYardMapOpen((v) => !v)} className="text-[14px] font-medium text-emerald-700">
                 {yardMapOpen ? 'Hide map' : 'Measure on map instead'}
               </button>
@@ -4071,7 +4184,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               <div className="flex justify-end">
                 <button
                   type="button"
-                  disabled={!(hasZones || (yardIsArea && (S.manualYardAreaM2 ?? 0) > 0))}
+                  disabled={SERVICES_REFRESH ? !hasZones : !(hasZones || (yardIsArea && (S.manualYardAreaM2 ?? 0) > 0))}
                   onClick={() => goToStep(3)}
                   className="h-11 rounded-full bg-slate-900 px-6 text-[15px] font-medium text-white transition active:scale-[0.97] disabled:opacity-40"
                 >
@@ -4313,6 +4426,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           } else {
             scopes = rawScopes;
           }
+          // v5: Hourly / Directed card hidden in the refresh.
+          if (svc === 'cleaning') scopes = scopes.filter((x) => x.key !== 'hourly');
           for (const sc of scopes) flatCards.push({ id: svc + ':' + (sc.groupVariants || sc.groupLine ? 'group' : sc.key), service: svc, scope: sc.key, label: String(sc.label ?? sv.label), sc });
         }
         const cardMatches = (c: FlatCard) =>
@@ -4388,10 +4503,11 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             setHasInteractedStep2(true);
           };
           const onAddFlat = (key: string) => {
+            // v5: keep what the customer set in the calculator — only re-apply a preset when Continue lands on a different scope.
             if (isCommercialCard) {
-              setCommercialType(key as CommercialCleaningType);
+              if (S.commercialCleaningType !== key) setCommercialType(key as CommercialCleaningType);
               set('scope', 'general');
-            } else {
+            } else if (!(S.service === c.service && S.scope === key)) {
               set('scope', key);
               applyScopePreset(c.service, key);
             }
@@ -4491,16 +4607,19 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             />
             {S.service === 'cleaning' && S.context !== 'commercial' && S.scope === 'hourly' && null}
             {/* v4: yard map sheet (the original map lives in step 2 content, which v4 replaces). */}
-            {S.service === 'yard' && !isNdisContext && yardSheetMode && yardSheetOpen && (
+            {S.service === 'yard' && !isNdisContext && yardSheetMode && (
               <>
                 <StableMapSlot
-                  className="fixed inset-0 z-[100] h-[100dvh] w-full bg-black"
-                  style={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, height: '100dvh', zIndex: 100 }}
+                  className={cls('fixed inset-0 z-[100] h-[100dvh] w-full bg-black', yardSheetOpen ? '' : 'invisible pointer-events-none')}
+                  style={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, height: '100dvh', zIndex: yardSheetOpen ? 100 : -1 }}
+                  aria-hidden={!yardSheetOpen}
+                  data-testid="yard-map-sheet"
+                  data-open={yardSheetOpen ? 'true' : 'false'}
                 >
                   {mapIframe}
                   {calculatingOverlay}
                 </StableMapSlot>
-                <button
+                {yardSheetOpen && <button
                   type="button"
                   onClick={() => { postMessageToIframe({ type: 'YARD_TOGGLE_DRAWING', enabled: false }); setYardSheetOpen(false); }}
                   aria-label="Close map"
@@ -4508,7 +4627,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   style={{ top: 'calc(env(safe-area-inset-top) + 76px)' }}
                 >
                   <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-                </button>
+                </button>}
               </>
             )}
           </>

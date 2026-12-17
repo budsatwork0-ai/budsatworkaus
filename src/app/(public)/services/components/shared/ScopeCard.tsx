@@ -23,6 +23,7 @@ const HD_CARD_PHOTOS: Record<string, string> = {
   '/images/window-clean-before.webp': '/images/window-clean-before-hd.webp',
 };
 import { ChecklistSection } from './ChecklistSection';
+import { SimpleServiceCalc, SCCycle } from './SimpleCalc';
 import { ServiceDetailRouter } from './ServiceDetailRouter';
 import { type ScopeCardProps, scopeCardPropsAreEqual } from './ScopeCard.types';
 
@@ -59,6 +60,10 @@ export const ScopeCard = React.memo(function ScopeCard({
   // v4 (SERVICES_REFRESH): every card shows the full Window Cleaning style layout straight away,
   // so nobody has to tap a card to open its options.
   const cardActive = SERVICES_REFRESH ? true : isActive;
+  // v5 (SERVICES_REFRESH): Window Cleaning style calculator for every other card (null = keep the existing panel).
+  const simpleCalc = SERVICES_REFRESH
+    ? SimpleServiceCalc({ S, set, setMany, scopeKey: sc.key, carSelector, isSneakerTurnaroundAvailable: laundrySlot.isTurnaroundAvailable })
+    : null;
   const configOpen = SERVICES_REFRESH ? true : isConfigOpen;
 
   return (
@@ -175,7 +180,12 @@ ALL_CARDS_SHELL ? (
               {!!meta && (
                 <p className={PREMIUM_UI ? "mt-2 text-[15px] font-medium text-slate-900" : "mt-1.5 text-sm font-semibold text-emerald-800"} style={{ fontVariantNumeric: 'tabular-nums' }}>{meta}</p>
               )}
-              {cardActive && Array.isArray(sc.groupVariants) && sc.groupVariants.length > 1 && (
+              {SERVICES_REFRESH && sc.groupWrap && Array.isArray(sc.groupVariants) && sc.groupVariants.length > 1 && (
+                <div data-card-interactive="true" className="mt-3" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+                  <SCCycle label="Business type" options={sc.groupVariants.map((v: { key: string; label: string }) => ({ key: v.key, label: v.label }))} value={sc.key} onChange={(k: string) => { if (k === sc.key) return; onSelect(k); setActiveServiceId(k); }} />
+                </div>
+              )}
+              {cardActive && !(SERVICES_REFRESH && sc.groupWrap) && Array.isArray(sc.groupVariants) && sc.groupVariants.length > 1 && (
                 <div data-card-interactive="true" className={sc.groupWrap ? "mt-4 flex flex-wrap gap-2" : PREMIUM_UI ? "mt-4 flex rounded-full bg-slate-100 p-1" : "mt-3 flex flex-wrap gap-2"} role="radiogroup" aria-label="Choose an option">
                   {sc.groupVariants.map((v: { key: string; label: string }) => (
                     <button
@@ -198,7 +208,7 @@ ALL_CARDS_SHELL ? (
                           : (sc.key === v.key ? 'bg-emerald-600 text-white' : 'bg-white text-[#0F3F33] border border-emerald-100')
                       )}
                     >
-                      {v.label}
+                      {SERVICES_REFRESH && v.label === 'Move in / out' ? 'Moving' : v.label}
                     </button>
                   ))}
                 </div>
@@ -301,7 +311,7 @@ ALL_CARDS_SHELL ? (
         )}
       </div>}
 
-      <ChecklistSection
+      {!simpleCalc && <ChecklistSection
         isHourlyCard={isHourlyCard}
         inclusionMinClass={inclusionMinClass}
         visibleInclusions={visibleInclusions}
@@ -319,11 +329,11 @@ ALL_CARDS_SHELL ? (
         S={S}
         set={set}
         isConfigOpen={configOpen}
-      />
+      />}
 
       {/* CTA row */}
       <div className={cls(SERVICES_REFRESH ? '' : 'mt-auto', 'pt-1.5 flex flex-col gap-3')}>
-        <ServiceDetailRouter
+        {simpleCalc ?? <ServiceDetailRouter
           S={S}
           set={set}
           setMany={setMany}
@@ -340,7 +350,7 @@ ALL_CARDS_SHELL ? (
           laundrySlot={laundrySlot}
           carSelector={carSelector}
           routeSlot={routeSlot}
-        />
+        />}
         {(!MENU_SERVICE_CARDS || cardActive) && <div className={cls('flex items-center justify-between flex-wrap gap-2', MENU_SERVICE_CARDS ? '' : 'pt-2.5 mt-1 border-t border-black/[0.06]')}>
           {!SIMPLE_SERVICE_CARDS && (
             <div className="text-[11px] text-slate-500">
