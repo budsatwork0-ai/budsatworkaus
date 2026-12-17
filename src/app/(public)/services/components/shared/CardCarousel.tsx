@@ -34,6 +34,8 @@ type Props = {
   /** Negative horizontal margin classes so the row can bleed to the screen edge. */
   trackClassName?: string;
   dotsLabel?: string;
+  /** v4: let each slide keep its own height instead of stretching to the tallest card. */
+  naturalHeight?: boolean;
 };
 
 export function CardCarousel({
@@ -47,6 +49,7 @@ export function CardCarousel({
   alignKey,
   trackClassName = '-mx-4 px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0',
   dotsLabel,
+  naturalHeight = false,
 }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -141,7 +144,7 @@ export function CardCarousel({
         onScroll={onScroll}
         onKeyDown={onKeyDown}
         tabIndex={0}
-        className={[trackClassName, 'relative flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:snap-start'].join(' ')}
+        className={[trackClassName, 'relative flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:snap-start', naturalHeight ? 'items-start' : ''].join(' ')}
         style={{ scrollPaddingInline: '16px', WebkitOverflowScrolling: 'touch' }}
       >
         {slides.map((s, i) => (
@@ -151,7 +154,7 @@ export function CardCarousel({
             aria-roledescription="slide"
             aria-label={s.label + ' (' + (i + 1) + ' of ' + count + ')'}
             data-card-slide={s.key}
-            className={'flex min-w-0 shrink-0 flex-col ' + slideClassName + ' [&>*]:h-full'}
+            className={'flex min-w-0 shrink-0 flex-col ' + slideClassName + (naturalHeight ? '' : ' [&>*]:h-full')}
           >
             {s.node}
           </div>

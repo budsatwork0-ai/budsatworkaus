@@ -1081,6 +1081,14 @@ function ServicesPageContent() {
     setActiveServiceId(null);
   }, [S.service]);
 
+  // v4 (SERVICES_REFRESH): open straight onto the card carousel, so nobody has to pick a
+  // service on step 1 first. "Change service" returns to step 1 only when the flag is off.
+  useEffect(() => {
+    if (!SERVICES_REFRESH) return;
+    if (S.step === 1) set('step', 2);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [S.step]);
+
   // Auto-expand newly selected cards after the first interaction on Step 2.
   useEffect(() => {
     if (S.step !== 2) {
@@ -2760,8 +2768,13 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
         // grouped section cards (About → Schedule → Estimate) with one
         // shared active-state vocabulary. Avoid restacking loose grids — they
         // read as a wall of pills with no rhythm.
-        const ndisStep2Panel =
-          isNdisContext && (S.service === 'cleaning' || S.service === 'yard') ? (() => {
+        // v4: alias so the NDIS panel can build a per-card view of the wizard state.
+        const S_ndis = S;
+        const ndisStep2PanelFor = (svc: 'cleaning' | 'yard') =>
+          isNdisContext ? (() => {
+            // v4: local view of the state for this NDIS card, so the card that isn't current still renders in full.
+            const S = svc === S_ndis.service ? S_ndis : ({ ...S_ndis, service: svc } as typeof S_ndis);
+            const ndisRateService: 'cleaning' | 'yard' = svc;
             const suggested = S.service === 'cleaning'
               ? suggestNdisCleaningHours({
                   bedrooms: S.ndisPropertyBedrooms,
@@ -3038,6 +3051,15 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               <section aria-labelledby="ndis-step2-heading" className="space-y-5">
                 {ALL_CARDS_SHELL && PREMIUM_UI && (
                   <div className="overflow-hidden rounded-[24px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_32px_rgba(0,0,0,0.06)]">
+                    {SERVICES_REFRESH ? (
+                    <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-emerald-50 to-emerald-100">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={S.service === 'cleaning' ? '/images/services/home-cleaning.webp' : '/images/services/yard-garden.webp'} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_45%]" />
+                      <span aria-hidden className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-white shadow-[0_4px_14px_rgba(0,0,0,0.12)]">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                      </span>
+                    </div>
+                    ) : (
                     <div className="flex h-36 w-full items-center justify-center bg-gradient-to-br from-violet-50/80 to-slate-50">
                       <div className="flex h-16 w-16 items-center justify-center rounded-[20px] bg-white/80 text-violet-700 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
                         <svg aria-hidden width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
@@ -3047,6 +3069,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                         </svg>
                       </div>
                     </div>
+                    )}
                     <div className="px-5 py-5">
                       <div className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-slate-900">{S.service === 'cleaning' ? 'NDIS Cleaning' : 'NDIS Yard Care'}</div>
                       <p className="mt-1 text-[15px] text-slate-500 line-clamp-1">{S.service === 'cleaning' ? 'Household cleaning, billed by the hour' : 'Mowing and garden care, billed by the hour'}</p>
@@ -3461,6 +3484,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               </section>
             );
           })() : null;
+        const ndisStep2Panel =
+          isNdisContext && (S.service === 'cleaning' || S.service === 'yard') ? ndisStep2PanelFor(S.service as 'cleaning' | 'yard') : null;
 
         const step2Body = ndisStep2Panel ? (
                   <>{ndisStep2Panel}</>
@@ -3932,20 +3957,34 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           { key: 'blast_and_shine', label: 'Wash' },
           { key: 'gutter_clean', label: 'Gutter' },
         ];
-        const yardSimplePanel = simpleYard ? (
+        // v4: the simple Yard card uses the fullscreen map sheet on every screen size.
+        const yardSheetMode = yardFullscreen || (SERVICES_REFRESH && !simpleYard && YARD_FULLSCREEN_DRAW && !isNdisContext);
+        const yardSimplePanel = (simpleYard || SERVICES_REFRESH) ? (
           <div className="rounded-[24px] border border-black/[0.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_36px_rgba(0,0,0,0.05)] space-y-4" style={{ fontFamily: PREMIUM_FONT }}>
             {ALL_CARDS_SHELL ? (() => {
               const ready = hasZones || (yardIsArea && (S.manualYardAreaM2 ?? 0) > 0);
               let fromPrice = 0;
-              try { fromPrice = calculateServicePrice(S.scope, { ...S, manualYardAreaM2: YARD_SIZE_BUCKETS[0].areaM2, yardArea: YARD_SIZE_BUCKETS[0].areaM2 } as any).price; } catch { fromPrice = 0; }
+              try { fromPrice = SERVICES_REFRESH && S.service !== 'yard'
+                  ? calculateServicePrice('yard_mow', { ...S, service: 'yard', scope: 'yard_mow', manualYardAreaM2: YARD_SIZE_BUCKETS[0].areaM2, yardArea: YARD_SIZE_BUCKETS[0].areaM2 } as any).price
+                  : calculateServicePrice(S.scope, { ...S, manualYardAreaM2: YARD_SIZE_BUCKETS[0].areaM2, yardArea: YARD_SIZE_BUCKETS[0].areaM2 } as any).price; } catch { fromPrice = 0; }
               const meta = ready ? `${priceLabel} · ${timeLabel}` : fromPrice > 0 ? `From ${fmtAUD(fromPrice)}` : '';
               return (
                 <div className="-mx-4 -mt-4">
+                  {SERVICES_REFRESH ? (
+                  <div className="relative h-48 w-full overflow-hidden rounded-t-[24px] bg-gradient-to-br from-emerald-50 to-emerald-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/images/services/yard-garden.webp" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_45%]" />
+                    <span aria-hidden className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-white shadow-[0_4px_14px_rgba(0,0,0,0.12)]">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                    </span>
+                  </div>
+                  ) : (
                   <div className="flex h-28 w-full items-center justify-center rounded-t-[24px] bg-gradient-to-br from-emerald-50/80 to-slate-50">
                     <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-white/80 text-emerald-700 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
                       <svg aria-hidden width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15" /><path d="M5 19l7-7" /></svg>
                     </div>
                   </div>
+                  )}
                   <div className="px-5 pt-4">
                     <div className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-slate-900">Yard Care</div>
                     <p className="mt-1 text-[15px] leading-snug text-slate-500">Mowing, hedges, gardens, washing and gutters</p>
@@ -4009,9 +4048,9 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 </div>
               </div>
             ) : (
-              <p className="text-[14px] text-slate-500">{yardFullscreen ? 'Hedges and gutters are priced by length. Outline them on the map.' : 'Hedges and gutters are priced by length. Outline them on the map below.'}</p>
+              <p className="text-[14px] text-slate-500">{yardSheetMode ? 'Hedges and gutters are priced by length. Outline them on the map.' : 'Hedges and gutters are priced by length. Outline them on the map below.'}</p>
             )}
-            {yardFullscreen && (
+            {yardSheetMode && (
               hasZones ? (
                 <button type="button" onClick={openYardSheet} className="flex w-full items-center justify-between rounded-2xl bg-emerald-50/60 px-3 py-2.5 text-left">
                   <span className="text-[14px] font-medium text-slate-900">{measuredM2.toLocaleString()} {yardIsArea ? 'm²' : 'm'} measured</span>
@@ -4023,7 +4062,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 </button>
               )
             )}
-            {yardIsArea && !yardFullscreen && (
+            {yardIsArea && !yardSheetMode && (
               <button type="button" onClick={() => setYardMapOpen((v) => !v)} className="text-[14px] font-medium text-emerald-700">
                 {yardMapOpen ? 'Hide map' : 'Measure on map instead'}
               </button>
@@ -4233,44 +4272,199 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 
         if (!SERVICES_REFRESH) return step2Content;
 
-        // SERVICES_REFRESH step 2: swipe across services. The current service shows its real
-        // cards; neighbouring slides preview the other services. Settling on a slide (or
-        // tapping a tab, dot or arrow) switches the service and stays on step 2.
+        // v4 SERVICES_REFRESH: one swipe row holding every card for this tab, each shown fully
+        // expanded in the Window Cleaning card style. Multi-option services contribute one card
+        // per option. The card the row settles on becomes the current service + option.
         const carouselServices = SERVICES.filter((sv) => ALLOWED_SERVICES_BY_CONTEXT[S.context].includes(sv.key));
-        // v3: services whose step 2 shows several option cards; those cards get their own swipe row,
-        // so the service slide is full width (service tabs / arrows still switch service).
-        const refreshMultiCard =
-          (S.service === 'cleaning' && S.context !== 'commercial') ||
-          S.service === 'dump' ||
-          S.service === 'laundry_sneakers' ||
-          (S.service === 'yard' && isDesktop && !isNdisContext);
-        const switchServiceInPlace = (svc: ServiceType) => {
-          if (svc === S.service) return;
-          trackQuoteEvent('service_selected', { service: svc, context: S.context });
-          trackFunnelEvent('service_selected', { service: svc, context: S.context });
-          const defaultScope =
-            svc === 'dump' ? 'dump_runs' :
-            svc === 'windows' ? 'windows_full' :
-            svc === 'yard' ? 'yard_mow' :
-            svc === 'auto' ? 'auto_express' :
-            svc === 'laundry_sneakers' ? 'laundry' :
-            'general';
-          dispatch({ type: 'merge', value: { service: svc, scope: defaultScope, step: 2 } });
+        const commercialNichesV4: CommercialCleaningType[] = ['office', 'medical', 'fitness', 'hospitality', 'education', 'event', 'accommodation'];
+        type FlatCard = { id: string; service: ServiceType; scope: string; label: string; sc?: any; panel?: 'yard' | 'ndis' };
+        const flatCards: FlatCard[] = [];
+        for (const sv of carouselServices) {
+          const svc = sv.key as ServiceType;
+          if (isNdisContext && (svc === 'cleaning' || svc === 'yard')) {
+            flatCards.push({ id: 'ndis_' + svc, service: svc, scope: svc === 'yard' ? 'yard_mow' : 'general', label: sv.label, panel: 'ndis' });
+            continue;
+          }
+          if (svc === 'yard' && PREMIUM_UI && SIMPLE_YARD) {
+            flatCards.push({ id: 'yard', service: svc, scope: 'yard_mow', label: sv.label, panel: 'yard' });
+            continue;
+          }
+          const rawScopes: any[] = svc === 'cleaning' ? cleaningScopesForContext(S.context) : (SCOPES_BY_SERVICE[svc] || []);
+          const group = ONE_CARD_PER_SERVICE && !(svc === 'cleaning' && S.context === 'commercial') ? CARD_GROUPS[svc] : undefined;
+          let scopes: any[];
+          if (group) {
+            const keys = group.variants.map((v) => v.key);
+            const inGroup = rawScopes.filter((x) => keys.includes(x.key));
+            if (!inGroup.length) scopes = rawScopes;
+            else {
+              const cur = svc === S.service && keys.includes(S.scope as string) ? (S.scope as string) : keys[0];
+              const base = rawScopes.find((x) => x.key === cur) || inGroup[0];
+              const merged = { ...base, key: cur, label: group.label, groupLine: group.line, groupFrom: group.from, groupPhoto: group.photo, groupVariants: group.hideToggle ? undefined : group.variants.filter((v) => inGroup.some((x) => x.key === v.key)) };
+              const firstIdx = rawScopes.findIndex((x) => keys.includes(x.key));
+              const rest = rawScopes.filter((x) => !keys.includes(x.key));
+              scopes = [...rest.slice(0, firstIdx), merged, ...rest.slice(firstIdx)];
+            }
+          } else if (ALL_CARDS_SHELL && ONE_CARD_PER_SERVICE && svc === 'cleaning' && S.context === 'commercial') {
+            const keys = COMMERCIAL_GROUP.variants.map((v) => v.key);
+            const t = S.commercialCleaningType as string | undefined;
+            const cur = t && keys.includes(t) ? t : keys[0];
+            const base = rawScopes.find((x) => x.key === cur) || rawScopes[0];
+            scopes = base ? [{ ...base, key: cur, label: COMMERCIAL_GROUP.label, groupLine: COMMERCIAL_GROUP.line, groupWrap: true, groupVariants: COMMERCIAL_GROUP.variants.filter((v) => rawScopes.some((x) => x.key === v.key)) }] : rawScopes;
+          } else {
+            scopes = rawScopes;
+          }
+          for (const sc of scopes) flatCards.push({ id: svc + ':' + (sc.groupVariants || sc.groupLine ? 'group' : sc.key), service: svc, scope: sc.key, label: String(sc.label ?? sv.label), sc });
+        }
+        const cardMatches = (c: FlatCard) =>
+          c.service === S.service &&
+          (c.panel ? true : c.sc?.groupVariants && c.service === 'cleaning' && S.context === 'commercial' ? true : (c.sc?.groupVariants ? c.sc.groupVariants.some((v: any) => v.key === S.scope) || c.scope === S.scope : c.scope === S.scope));
+        let activeFlatIdx = flatCards.findIndex(cardMatches);
+        if (activeFlatIdx < 0) activeFlatIdx = Math.max(0, flatCards.findIndex((c) => c.service === S.service));
+        const activeFlat = flatCards[activeFlatIdx];
+
+        const switchToFlatCard = (c: FlatCard) => {
+          if (c.service !== S.service) {
+            trackQuoteEvent('service_selected', { service: c.service, context: S.context });
+            trackFunnelEvent('service_selected', { service: c.service, context: S.context });
+          }
+          if (c.service === 'cleaning' && S.context === 'commercial' && commercialNichesV4.includes(c.scope as CommercialCleaningType)) {
+            dispatch({ type: 'merge', value: { service: c.service, scope: 'general', commercialCleaningType: c.scope, step: 2 } });
+          } else {
+            dispatch({ type: 'merge', value: { service: c.service, scope: c.scope, step: 2 } });
+            if (c.service !== S.service || c.scope !== S.scope) applyScopePreset(c.service, c.scope);
+          }
           setActiveServiceId(null);
-          setHasInteractedStep2(false);
-          if (svc === 'windows') {
+          if (c.service === 'windows' && S.service !== 'windows') {
             set('winStoreys', 1);
             set('winRows', [
               { int: 12, ext: 12, tracks: 12, screens: S.context === 'commercial' ? 0 : 12, label: 'Ground' },
             ]);
           }
-          if (svc === 'cleaning' && S.context === 'commercial' && !S.commercialCleaningType) {
-            set('commercialCleaningType', 'office');
-          }
         };
+
+        const renderFlatCard = (c: FlatCard, isCurrent: boolean) => {
+          if (c.panel) {
+            if (isCurrent || c.panel) {
+              const panelNode = c.panel === 'yard' ? yardSimplePanel : ndisStep2PanelFor(c.service as 'cleaning' | 'yard');
+              return (
+                <div
+                  className="h-full"
+                  onPointerDownCapture={() => { if (!isCurrent) switchToFlatCard(c); }}
+                  onFocusCapture={() => { if (!isCurrent) switchToFlatCard(c); }}
+                >
+                  {panelNode}
+                </div>
+              );
+            }
+            return (
+              <ServiceSlidePreview
+                item={{ key: c.service, label: c.label, icon: carouselServices.find((x) => x.key === c.service)?.icon }}
+                onOpen={() => switchToFlatCard(c)}
+              />
+            );
+          }
+          const sc = c.sc;
+          // Cards for other services render with that service's state so they show their own
+          // options and prices; touching one makes it the current card first.
+          const cardS = isCurrent ? S : ({ ...S, service: c.service, scope: c.service === 'cleaning' && S.context === 'commercial' ? 'general' : c.scope, ...(c.service === 'cleaning' && S.context === 'commercial' ? { commercialCleaningType: c.scope } : {}) } as typeof S);
+          const isCommercialCard = S.context === 'commercial' && c.service === 'cleaning';
+          const isActive = isCommercialCard
+            ? (cardS.commercialCleaningType ?? '') === sc.key
+            : cardS.scope === sc.key || (Array.isArray(sc.groupVariants) && sc.groupVariants.some((v: any) => v.key === cardS.scope));
+          const hook =
+            (sc.desc && String(sc.desc)) ||
+            (Array.isArray(sc.inclusions) && sc.inclusions.length
+              ? sc.inclusions.slice(0, 3).join(', ') + '…'
+              : 'A simple, reliable preset tailored to your place.');
+          const onSelectFlat = (key: string) => {
+            if (!isCurrent) switchToFlatCard(c);
+            if (isCommercialCard) {
+              setCommercialType(key as CommercialCleaningType);
+              set('scope', 'general');
+            } else {
+              set('scope', key);
+              applyScopePreset(c.service, key);
+            }
+            setHasInteractedStep2(true);
+          };
+          const onAddFlat = (key: string) => {
+            if (isCommercialCard) {
+              setCommercialType(key as CommercialCleaningType);
+              set('scope', 'general');
+            } else {
+              set('scope', key);
+              applyScopePreset(c.service, key);
+            }
+            setHasInteractedStep2(true);
+            set('step', 3);
+          };
+          return (
+            <div
+              onPointerDownCapture={() => { if (!isCurrent) switchToFlatCard(c); }}
+              onFocusCapture={() => { if (!isCurrent) switchToFlatCard(c); }}
+            >
+              <ScopeCard
+                S={cardS}
+                sc={sc}
+                isActive={isActive}
+                onSelect={onSelectFlat}
+                onAdd={onAddFlat}
+                hookText={hook}
+                activeServiceId={sc.key}
+                setActiveServiceId={setActiveServiceId}
+                set={set}
+                setMany={setMany}
+                setHasInteractedStep2={setHasInteractedStep2}
+                openChecklists={openChecklists}
+                setOpenChecklists={setOpenChecklists}
+                notifyDelta={notifyDelta}
+                conditionMult={conditionMult}
+                carSelector={carSelector}
+                routeSlot={routeSlot}
+                laundrySlot={laundrySlot}
+              />
+            </div>
+          );
+        };
+
         return (
           <>
-            {S.service !== 'yard' && (
+            {/* v4: the Home / Business / NDIS switch normally lives on step 1, which v4 skips. */}
+            <div className="mb-5">
+              <div
+                className="flex w-full max-w-md items-center rounded-full bg-slate-100 p-1"
+                role="tablist"
+                aria-label="Context"
+              >
+                {CONTEXT_OPTIONS.map(({ key, label }) => {
+                  const isActive = S.context === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className="relative flex-1 whitespace-nowrap px-2 py-2 rounded-full text-[14px] font-medium tracking-[-0.01em] focus-visible:outline-none transition-all duration-200"
+                      style={{
+                        background: isActive ? '#fff' : 'transparent',
+                        color: isActive ? '#0f172a' : '#64748b',
+                        boxShadow: isActive ? '0 1px 3px rgba(0,0,0,0.12)' : 'none',
+                      }}
+                      onClick={() => {
+                        if (S.context !== key) {
+                          trackQuoteEvent('context_switched', { from: S.context, to: key });
+                        }
+                        set('context', key);
+                      }}
+                      aria-label={`Select ${label} context`}
+                    >
+                      {key === 'home' ? 'My home' : key === 'commercial' ? 'My business' : 'NDIS support'}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {S.service !== 'yard' && !isNdisContext && (
               <div className="mb-4">
                 <h3 className="text-[26px] md:text-3xl font-semibold tracking-[-0.025em] text-slate-900">
                   What do you need done?
@@ -4280,35 +4474,43 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 </p>
               </div>
             )}
-            <ServiceCarousel
+            <CardCarousel
               ariaLabel="Services"
-              hideSlideHeadings={S.service !== 'yard'}
-              showTabs
-              slideClassName={refreshMultiCard ? 'w-full' : undefined}
-              items={carouselServices.map((sv) => ({ key: sv.key, label: sv.label, icon: sv.icon, from: S.context === 'home' ? sv.from : undefined }))}
-              activeKey={S.service ?? ''}
-              onChange={(key) => switchServiceInPlace(key as ServiceType)}
-              renderSlide={(key, isActive) => {
-                if (isActive) return step2Content;
-                const sv = carouselServices.find((x) => x.key === key);
-                if (!sv) return null;
-                return (
-                  <ServiceSlidePreview
-                    item={{ key: sv.key, label: sv.label, icon: sv.icon, from: S.context === 'home' ? sv.from : undefined }}
-                    onOpen={() => switchServiceInPlace(sv.key)}
-                  />
-                );
+              naturalHeight
+              alignKey={activeFlat ? activeFlat.id : undefined}
+              onSettle={(key) => {
+                const c = flatCards.find((x) => x.id === key);
+                if (c && activeFlat && c.id !== activeFlat.id) switchToFlatCard(c);
               }}
+              slideClassName="w-[88%] sm:w-[70%] md:w-[62%] lg:w-[58%]"
+              slides={flatCards.map((c) => ({
+                key: c.id,
+                label: c.label,
+                node: renderFlatCard(c, !!activeFlat && c.id === activeFlat.id),
+              }))}
             />
-            <div className="mt-4 flex justify-center">
-              <button
-                type="button"
-                onClick={() => goToStep(1)}
-                className="text-[13px] font-medium text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-700"
-              >
-                Change service
-              </button>
-            </div>
+            {S.service === 'cleaning' && S.context !== 'commercial' && S.scope === 'hourly' && null}
+            {/* v4: yard map sheet (the original map lives in step 2 content, which v4 replaces). */}
+            {S.service === 'yard' && !isNdisContext && yardSheetMode && yardSheetOpen && (
+              <>
+                <StableMapSlot
+                  className="fixed inset-0 z-[100] h-[100dvh] w-full bg-black"
+                  style={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, height: '100dvh', zIndex: 100 }}
+                >
+                  {mapIframe}
+                  {calculatingOverlay}
+                </StableMapSlot>
+                <button
+                  type="button"
+                  onClick={() => { postMessageToIframe({ type: 'YARD_TOGGLE_DRAWING', enabled: false }); setYardSheetOpen(false); }}
+                  aria-label="Close map"
+                  className="fixed right-3 z-[101] flex h-11 w-11 items-center justify-center rounded-full bg-white/85 text-slate-900 shadow-[0_4px_14px_rgba(0,0,0,0.18)] backdrop-blur-xl"
+                  style={{ top: 'calc(env(safe-area-inset-top) + 76px)' }}
+                >
+                  <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </button>
+              </>
+            )}
           </>
         );
       })()}</Step2ErrorBoundary>}

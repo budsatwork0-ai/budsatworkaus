@@ -10,6 +10,14 @@ import { glassCard } from './UIComponents';
 import { SERVICES_REFRESH } from './ServicesRefresh';
 
 /** SERVICES_REFRESH: the 300x400 card photos look soft on phones; use the existing full-size versions (1200x1600). */
+const REFRESH_SERVICE_PHOTOS: Record<string, string> = {
+  windows: '/images/window-clean-after-hd.webp',
+  cleaning: '/images/services/home-cleaning.webp',
+  yard: '/images/services/yard-garden.webp',
+  dump: '/images/services/dump-runs.webp',
+  auto: '/images/services/car-detailing.webp',
+  laundry_sneakers: '/images/services/laundry-sneakers.webp',
+};
 const HD_CARD_PHOTOS: Record<string, string> = {
   '/images/window-clean-after.webp': '/images/window-clean-after-hd.webp',
   '/images/window-clean-before.webp': '/images/window-clean-before-hd.webp',
@@ -48,26 +56,31 @@ export const ScopeCard = React.memo(function ScopeCard({
     visibleInclusions, hiddenInclusions, moreCount, shouldShowHidden, inclusionMinClass,
   } = computeScopeCardState(S, sc, activeServiceId, conditionMult, openChecklists);
 
+  // v4 (SERVICES_REFRESH): every card shows the full Window Cleaning style layout straight away,
+  // so nobody has to tap a card to open its options.
+  const cardActive = SERVICES_REFRESH ? true : isActive;
+  const configOpen = SERVICES_REFRESH ? true : isConfigOpen;
+
   return (
     <div
       key={sc.key}
       data-scope-card={sc.key}
       role="button"
       tabIndex={0}
-      aria-pressed={isActive ? 'true' : 'false'}
+      aria-pressed={cardActive ? 'true' : 'false'}
       aria-labelledby={labelId}
       style={PREMIUM_UI ? { fontFamily: PREMIUM_FONT } : undefined}
       aria-describedby={hookId}
       className={cls(
         PREMIUM_UI
           ? cls('rounded-[24px] p-4 cursor-pointer select-none bg-white border transition-all duration-300 ease-out active:scale-[0.98]',
-              isActive ? 'border-emerald-500/50 shadow-[0_2px_4px_rgba(0,0,0,0.03),0_20px_50px_rgba(16,94,60,0.10)]' : 'border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_36px_rgba(0,0,0,0.05)]')
-          : glassCard(isActive),
+              cardActive ? 'border-emerald-500/50 shadow-[0_2px_4px_rgba(0,0,0,0.03),0_20px_50px_rgba(16,94,60,0.10)]' : 'border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_36px_rgba(0,0,0,0.05)]')
+          : glassCard(cardActive),
         'group relative overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1 transition-all active:scale-[0.99]',
-        PREMIUM_UI ? '' : isConfigOpen
+        PREMIUM_UI ? '' : configOpen
           ? 'shadow-[0_20px_60px_rgba(2,6,23,0.18)] z-10'
           : 'hover:shadow-[0_16px_40px_rgba(2,6,23,0.10)] hover:ring-emerald-200/70',
-        PREMIUM_UI && !isActive ? 'hover:shadow-[0_2px_4px_rgba(0,0,0,0.03),0_18px_44px_rgba(0,0,0,0.08)]' : '',
+        PREMIUM_UI && !cardActive ? 'hover:shadow-[0_2px_4px_rgba(0,0,0,0.03),0_18px_44px_rgba(0,0,0,0.08)]' : '',
         'flex flex-col h-full min-w-0',
         className
       )}
@@ -76,7 +89,7 @@ export const ScopeCard = React.memo(function ScopeCard({
         if (target && target.closest('[data-card-interactive="true"]')) return;
         if (S.scope !== sc.key) onSelect(sc.key);
         setHasInteractedStep2(true);
-        if (S.service !== 'yard') setActiveServiceId((curr) => (curr === sc.key ? null : sc.key));
+        if (S.service !== 'yard' && !SERVICES_REFRESH) setActiveServiceId((curr) => (curr === sc.key ? null : sc.key));
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -85,12 +98,12 @@ export const ScopeCard = React.memo(function ScopeCard({
           e.preventDefault();
           if (S.scope !== sc.key) onSelect(sc.key);
           setHasInteractedStep2(true);
-          if (S.service !== 'yard') setActiveServiceId((curr) => (curr === sc.key ? null : sc.key));
+          if (S.service !== 'yard' && !SERVICES_REFRESH) setActiveServiceId((curr) => (curr === sc.key ? null : sc.key));
         }
       }}
     >
       {MENU_SERVICE_CARDS && (() => {
-        const photo = sc.groupPhoto || (sc.groupLine ? undefined : CARD_PHOTOS[sc.key]);
+        const photo = sc.groupPhoto || (sc.groupLine ? undefined : CARD_PHOTOS[sc.key]) || (SERVICES_REFRESH ? REFRESH_SERVICE_PHOTOS[S.service] : undefined);
         const line = sc.groupLine || CARD_LINES[sc.key] || (sc.desc ? String(sc.desc).split('.')[0] : '');
         let price = 0;
         if (typeof sc.groupFrom === 'number') price = sc.groupFrom;
@@ -134,11 +147,11 @@ ALL_CARDS_SHELL ? (
               <button
                 type="button"
                 data-card-interactive="true"
-                aria-label={isActive ? `Add ${sc.label} to quote` : `Choose ${sc.label}`}
+                aria-label={cardActive ? `Add ${sc.label} to quote` : `Choose ${sc.label}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   setHasInteractedStep2(true);
-                  if (isActive) { onAdd(sc.key); return; }
+                  if (cardActive) { onAdd(sc.key); return; }
                   if (S.scope !== sc.key) onSelect(sc.key);
                   if (S.service !== 'yard') setActiveServiceId(sc.key);
                 }}
@@ -146,11 +159,11 @@ ALL_CARDS_SHELL ? (
                   PREMIUM_UI
                     ? 'absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-xl transition-all duration-300 active:scale-90 shadow-[0_4px_14px_rgba(0,0,0,0.12)]'
                     : 'absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full shadow-md transition-colors',
-                  isActive ? (PREMIUM_UI ? 'bg-emerald-600 text-white scale-105' : 'bg-emerald-600 text-white') : (PREMIUM_UI ? 'bg-white/85 text-slate-900' : 'bg-white text-emerald-700')
+                  cardActive ? (PREMIUM_UI ? 'bg-emerald-600 text-white scale-105' : 'bg-emerald-600 text-white') : (PREMIUM_UI ? 'bg-white/85 text-slate-900' : 'bg-white text-emerald-700')
                 )}
               >
                 <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
-                  {isActive ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M12 5v14M5 12h14" />}
+                  {cardActive ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M12 5v14M5 12h14" />}
                 </svg>
               </button>
             </div>
@@ -162,7 +175,7 @@ ALL_CARDS_SHELL ? (
               {!!meta && (
                 <p className={PREMIUM_UI ? "mt-2 text-[15px] font-medium text-slate-900" : "mt-1.5 text-sm font-semibold text-emerald-800"} style={{ fontVariantNumeric: 'tabular-nums' }}>{meta}</p>
               )}
-              {isActive && Array.isArray(sc.groupVariants) && sc.groupVariants.length > 1 && (
+              {cardActive && Array.isArray(sc.groupVariants) && sc.groupVariants.length > 1 && (
                 <div data-card-interactive="true" className={sc.groupWrap ? "mt-4 flex flex-wrap gap-2" : PREMIUM_UI ? "mt-4 flex rounded-full bg-slate-100 p-1" : "mt-3 flex flex-wrap gap-2"} role="radiogroup" aria-label="Choose an option">
                   {sc.groupVariants.map((v: { key: string; label: string }) => (
                     <button
@@ -236,7 +249,7 @@ ALL_CARDS_SHELL ? (
           </span>
         )}
 
-        {(isActive || SIMPLE_SERVICE_CARDS) && S.service !== 'laundry_sneakers' && (
+        {(cardActive || SIMPLE_SERVICE_CARDS) && S.service !== 'laundry_sneakers' && (
           <div className="flex flex-col items-end gap-1 shrink-0" aria-live="polite">
             <span
               className="rounded-full border border-slate-200 bg-white/80 px-2 py-0.5 text-[10px] md:text-[11px] text-slate-600"
@@ -260,7 +273,7 @@ ALL_CARDS_SHELL ? (
         {/* Expand affordance — text label + chevron, hidden for yard */}
         {S.service !== 'yard' && (
           <span className="shrink-0 self-center flex items-center gap-1">
-            {!isConfigOpen && !SIMPLE_SERVICE_CARDS && (
+            {!configOpen && !SIMPLE_SERVICE_CARDS && (
               <span className="hidden sm:inline text-[11px] font-medium text-emerald-700 group-hover:text-emerald-800 transition-colors whitespace-nowrap">
                 View full checklist
               </span>
@@ -277,7 +290,7 @@ ALL_CARDS_SHELL ? (
               strokeLinejoin="round"
               className={cls(
                 'shrink-0 transition-all duration-200',
-                isConfigOpen
+                configOpen
                   ? 'rotate-90 text-emerald-600'
                   : 'text-emerald-600 group-hover:translate-x-0.5'
               )}
@@ -299,36 +312,36 @@ ALL_CARDS_SHELL ? (
         isCleaning={isCleaning}
         hiddenInclusions={hiddenInclusions}
         isCleaningWizardCard={isCleaningWizardCard}
-        isActive={isActive}
+        isActive={cardActive}
         isCommercialNicheCard={isCommercialNicheCard}
         scopeKey={sc.key}
         setOpenChecklists={setOpenChecklists}
         S={S}
         set={set}
-        isConfigOpen={isConfigOpen}
+        isConfigOpen={configOpen}
       />
 
       {/* CTA row */}
-      <div className="mt-auto pt-1.5 flex flex-col gap-3">
+      <div className={cls(SERVICES_REFRESH ? '' : 'mt-auto', 'pt-1.5 flex flex-col gap-3')}>
         <ServiceDetailRouter
           S={S}
           set={set}
           setMany={setMany}
           notifyDelta={notifyDelta}
-          isActive={isActive}
+          isActive={cardActive}
           isLaundryCard={isLaundryCard}
           isSneakerCareCard={isSneakerCareCard}
           isDumpRunsCard={isDumpRunsCard}
           isDeliveryCard={isDeliveryCard}
           isTransportCard={isTransportCard}
           isBinCleans={isBinCleans}
-          isConfigOpen={isConfigOpen}
+          isConfigOpen={configOpen}
           scopeKey={sc.key}
           laundrySlot={laundrySlot}
           carSelector={carSelector}
           routeSlot={routeSlot}
         />
-        {(!MENU_SERVICE_CARDS || isActive) && <div className={cls('flex items-center justify-between flex-wrap gap-2', MENU_SERVICE_CARDS ? '' : 'pt-2.5 mt-1 border-t border-black/[0.06]')}>
+        {(!MENU_SERVICE_CARDS || cardActive) && <div className={cls('flex items-center justify-between flex-wrap gap-2', MENU_SERVICE_CARDS ? '' : 'pt-2.5 mt-1 border-t border-black/[0.06]')}>
           {!SIMPLE_SERVICE_CARDS && (
             <div className="text-[11px] text-slate-500">
               Builds a clear to-do list for our techs and your peace of mind.
