@@ -119,7 +119,8 @@ export const ScopeCard = React.memo(function ScopeCard({
       }}
     >
       {MENU_SERVICE_CARDS && (() => {
-        const photo = (SERVICES_REFRESH ? REFRESH_SCOPE_PHOTOS[sc.key] : undefined) || sc.groupPhoto || (sc.groupLine ? undefined : CARD_PHOTOS[sc.key]) || (SERVICES_REFRESH ? REFRESH_SERVICE_PHOTOS[S.service] : undefined);
+        // Commercial Cleaning: the merged card's key is the current business type, so match it by groupWrap.
+        const photo = (SERVICES_REFRESH && sc.groupWrap ? '/images/services/commercial-cleaning.webp' : undefined) || (SERVICES_REFRESH ? REFRESH_SCOPE_PHOTOS[sc.key] : undefined) || sc.groupPhoto || (sc.groupLine ? undefined : CARD_PHOTOS[sc.key]) || (SERVICES_REFRESH ? REFRESH_SERVICE_PHOTOS[S.service] : undefined);
         const line = sc.groupLine || CARD_LINES[sc.key] || (sc.desc ? String(sc.desc).split('.')[0] : '');
         let price = 0;
         if (typeof sc.groupFrom === 'number') price = sc.groupFrom;

@@ -23,3 +23,4 @@ Real photographs from Wikimedia Commons, resized to 1200px wide WebP with all me
 | laundry.webp | Laundry | https://commons.wikimedia.org/wiki/File:Folded_shirts_March_Photo_Challenge_-_Laundering.jpg | CC BY-SA 4.0 |
 | delivery.webp | Delivery Services | https://commons.wikimedia.org/wiki/File:Moving-boxes.jpg | CC BY-SA 4.0 |
 | transport-haul.webp | Transport & Haul | https://commons.wikimedia.org/wiki/File:An_Overview_of_Moving_Companies_and_Their_Use_of_Moving_Boxes.jpg | CC BY 2.0 |
+| commercial-cleaning.webp | Commercial Cleaning (Business) | https://commons.wikimedia.org/wiki/File:Cleaning_service-1194.jpg (two cleaners wiping desks in an office; photo taken in Lesotho, black and white) | CC BY-SA 4.0, BananaHatahata |
