@@ -18,6 +18,14 @@ const REFRESH_SERVICE_PHOTOS: Record<string, string> = {
   auto: '/images/services/car-detailing.webp',
   laundry_sneakers: '/images/services/laundry-sneakers.webp',
 };
+/** v6 (SERVICES_REFRESH): a photo that matches each individual card, instead of one photo per service group. */
+const REFRESH_SCOPE_PHOTOS: Record<string, string> = {
+  bin_cleans: '/images/services/bin-cleans.webp',
+  dump_delivery: '/images/services/delivery.webp',
+  dump_transport: '/images/services/transport-haul.webp',
+  laundry: '/images/services/laundry.webp',
+  sneaker_care: '/images/services/laundry-sneakers.webp',
+};
 const HD_CARD_PHOTOS: Record<string, string> = {
   '/images/window-clean-after.webp': '/images/window-clean-after-hd.webp',
   '/images/window-clean-before.webp': '/images/window-clean-before-hd.webp',
@@ -111,11 +119,18 @@ export const ScopeCard = React.memo(function ScopeCard({
       }}
     >
       {MENU_SERVICE_CARDS && (() => {
-        const photo = sc.groupPhoto || (sc.groupLine ? undefined : CARD_PHOTOS[sc.key]) || (SERVICES_REFRESH ? REFRESH_SERVICE_PHOTOS[S.service] : undefined);
+        const photo = (SERVICES_REFRESH ? REFRESH_SCOPE_PHOTOS[sc.key] : undefined) || sc.groupPhoto || (sc.groupLine ? undefined : CARD_PHOTOS[sc.key]) || (SERVICES_REFRESH ? REFRESH_SERVICE_PHOTOS[S.service] : undefined);
         const line = sc.groupLine || CARD_LINES[sc.key] || (sc.desc ? String(sc.desc).split('.')[0] : '');
         let price = 0;
         if (typeof sc.groupFrom === 'number') price = sc.groupFrom;
         else { try { price = calculateServicePrice(sc.key, S).price; } catch { price = 0; } }
+        // v6: Bin Cleans "From" = the existing price of 1 general waste bin (one-off), matching the card's starting quote.
+        if (SERVICES_REFRESH && sc.key === 'bin_cleans') {
+          try {
+            const oneBin = calculateServicePrice('bin_cleans', { ...S, paramsByService: { ...S.paramsByService, dump: { redBins: 1, yellowBins: 0, greenBins: 0, kitchenBins: 0, redBinFreq: 0, yellowBinFreq: 0, greenBinFreq: 0, binPlan: 0 } } } as typeof S).price;
+            if (oneBin > 0) price = oneBin;
+          } catch { /* keep existing price */ }
+        }
         // v5: Delivery / Transport "From" uses the cheapest quote from the existing delivery/transport quote engine.
         if (SERVICES_REFRESH && (sc.key === 'dump_delivery' || sc.key === 'dump_transport')) {
           try {
