@@ -1,10 +1,12 @@
+import { CLEAR_VIEW_LAUNCH } from '@/lib/offers/clear-view-launch';
+
 export function LocalBusinessSchema() {
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
     '@id': 'https://budsatwork.com/#organization',
     name: 'Buds At Work',
-    description: 'Quote-first local services in Logan & South Brisbane: home cleaning, window cleaning, yard care, dump runs, car detailing, and NDIS-friendly support.',
+    description: 'Local services in Logan and South Brisbane. Window cleaning is done by a supervised crew. The Clear View Launch Package is $180 for 12 windows inside and out.',
     url: 'https://budsatwork.com',
     image: 'https://budsatwork.com/og-image.svg',
     email: 'admin@budsatwork.com',
@@ -52,10 +54,24 @@ export function LocalBusinessSchema() {
         },
         {
           '@type': 'Offer',
+          name: CLEAR_VIEW_LAUNCH.name,
+          price: String(CLEAR_VIEW_LAUNCH.price),
+          priceCurrency: 'AUD',
+          url: `https://budsatwork.com${CLEAR_VIEW_LAUNCH.href}`,
+          availability: 'https://schema.org/LimitedAvailability',
+          description: `${CLEAR_VIEW_LAUNCH.summary} ${CLEAR_VIEW_LAUNCH.guarantee} ${CLEAR_VIEW_LAUNCH.scarcity}`,
           itemOffered: {
             '@type': 'Service',
             name: 'Window Cleaning',
-            description: 'Single and multi-storey window cleaning',
+            areaServed: ['Logan', 'South Brisbane'],
+          },
+        },
+        {
+          '@type': 'Offer',
+          itemOffered: {
+            '@type': 'Service',
+            name: 'Window Cleaning',
+            description: 'Custom window cleaning quotes for Logan and South Brisbane homes. Job minimum applies.',
           },
         },
         {

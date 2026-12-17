@@ -18,7 +18,7 @@ export function ServicesFirstPaint() {
         {SERVICES.map((service) => (
           <li key={service.key}>
             <Link
-              href={`/services?service=${service.key}`}
+              href={service.key === 'windows' ? '/services?service=windows&offer=clear-view' : `/services?service=${service.key}`}
               data-cta="book-service-card"
               className="flex items-center gap-4 rounded-2xl border border-black/10 bg-white px-4 py-4 shadow-sm transition hover:border-black/20"
             >

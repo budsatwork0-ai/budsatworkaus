@@ -6,11 +6,12 @@ export const metadata: Metadata = {
   // default ("Buds At Work | Local Home & Property Services in Logan & South
   // Brisbane"), which is brand-first and search-intent-aware. The root template
   // would otherwise turn this into the weaker "Home | Buds At Work".
-  description: 'Quote-first local services in Logan & South Brisbane: home cleaning, window cleaning, yard care, dump runs, car detailing. NDIS-friendly support available.',
+  description: 'Clear View Launch Package: 12 windows inside and out for $180 in Logan and South Brisbane, cleaned by a supervised crew. Home cleaning, yard care, dump runs and car detailing quoted online.',
+  keywords: ['window cleaning Logan', 'window cleaning South Brisbane', 'Clear View Launch Package', 'home cleaning Logan', 'Logan', 'South Brisbane'],
   alternates: { canonical: 'https://budsatwork.com' },
   openGraph: {
-    title: 'Buds At Work | Your Local Mates for Home Services',
-    description: 'Quote-first local services: cleaning, windows, yard care, dump runs, car detailing. NDIS-friendly. Logan & South Brisbane.',
+    title: 'Window cleaning in Logan & South Brisbane | $180 Clear View Package',
+    description: '12 windows inside and out, plus tracks, for $180. Screens included. Streak-free or we come back free. Logan and South Brisbane.',
   },
 };
 

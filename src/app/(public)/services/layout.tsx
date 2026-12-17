@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Services',
-  description: 'Book local services in Logan & South Brisbane: home cleaning, end-of-lease cleaning, window cleaning, yard care, dump runs, and car detailing. Get an instant quote.',
+  description: 'Book the $180 Clear View window package, or quote home cleaning, yard care, dump runs and car detailing in Logan and South Brisbane.',
   openGraph: {
-    title: 'Our Services | Buds At Work',
-    description: 'Home cleaning, window cleaning, yard care, dump runs, and car detailing. Quote-first approach with transparent pricing.',
+    title: 'Window cleaning and local services | Buds At Work',
+    description: 'Clear View Launch Package: 12 windows inside and out for $180 in Logan and South Brisbane. Other services quoted online.',
   },
-  keywords: ['home cleaning Logan', 'window cleaning Brisbane', 'yard care', 'dump runs', 'car detailing', 'end of lease cleaning', 'NDIS cleaning services'],
+  keywords: ['window cleaning Logan', 'window cleaning South Brisbane', 'Clear View Launch Package', 'home cleaning Logan', 'yard care', 'dump runs', 'car detailing'],
   alternates: { canonical: 'https://budsatwork.com/services' },
 };
 

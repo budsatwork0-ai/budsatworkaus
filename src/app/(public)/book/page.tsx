@@ -1,5 +1,4 @@
-import { notFound, redirect } from 'next/navigation';
-import { BOOK_SERVICE_CTA } from '@/app/ui/home/flags';
+import { redirect } from 'next/navigation';
 import { servicesPathWithQuery } from '@/app/(public)/services/lib/book-redirect';
 
 type Props = {
@@ -7,6 +6,5 @@ type Props = {
 };
 
 export default async function BookPage({ searchParams }: Props) {
-  if (!BOOK_SERVICE_CTA) notFound();
   redirect(servicesPathWithQuery(await searchParams));
 }

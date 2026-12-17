@@ -1,4 +1,5 @@
 import type { MarketingServiceKey } from './marketing-services';
+import { CLEAR_VIEW_LAUNCH } from './offers/clear-view-launch';
 
 export type LocalLandingPage = {
   slug: string;
@@ -11,6 +12,8 @@ export type LocalLandingPage = {
   bullets: string[];
   ctaLabel: string;
   secondaryCtaLabel: string;
+  ctaHref?: string;
+  secondaryHref?: string;
 };
 
 export const LOCAL_LANDING_PAGES: Record<string, LocalLandingPage> = {
@@ -33,14 +36,42 @@ export const LOCAL_LANDING_PAGES: Record<string, LocalLandingPage> = {
     serviceKey: 'windows',
     title: 'Window Cleaning Logan',
     description:
-      'Quote-first window cleaning in Logan and South Brisbane. Price panes, tracks, screens, and storeys online.',
+      'Clear View Launch Package in Logan: 12 windows inside and out, plus tracks, for $180. Screens included. Streak-free or we come back free. Cleaned by a supervised crew.',
     eyebrow: 'Window cleaning · Logan',
-    headline: 'Window cleaning with the scope shown upfront.',
+    headline: 'Clear windows for Logan homes, $180.',
     subhead:
-      'Select interior, exterior, tracks, screens, and access details so we can confirm a fair quote before the job.',
-    bullets: ['Interior and exterior options', 'Tracks, sills, and screens available', 'Single and multi-storey jobs assessed before booking'],
-    ctaLabel: 'Build my window quote',
-    secondaryCtaLabel: 'Support the mission',
+      'The Clear View Launch Package is 12 windows inside and out, plus the tracks. Screens are cleaned too. A trained crew of supervised NDIS participants does the work.',
+    bullets: [
+      '12 windows, inside and out, plus tracks',
+      'Free screen clean and a before/after photo report',
+      'Streak-free or we come back free within 7 days',
+      '2 launch bookings a week for the first 10 customers',
+    ],
+    ctaLabel: 'Book the $180 clean',
+    secondaryCtaLabel: 'Build a custom quote',
+    ctaHref: `${CLEAR_VIEW_LAUNCH.href}&utm_content=window-cleaning-logan`,
+    secondaryHref: '/services?service=windows',
+  },
+  'window-cleaning-south-brisbane': {
+    slug: 'window-cleaning-south-brisbane',
+    serviceKey: 'windows',
+    title: 'Window Cleaning South Brisbane',
+    description:
+      'Clear View Launch Package in South Brisbane: 12 windows inside and out, plus tracks, for $180. Screens included. Streak-free or we come back free. Cleaned by a supervised crew.',
+    eyebrow: 'Window cleaning · South Brisbane',
+    headline: 'Clear windows for South Brisbane homes, $180.',
+    subhead:
+      'The Clear View Launch Package is 12 windows inside and out, plus the tracks. Screens are cleaned too. A trained crew of supervised NDIS participants does the work.',
+    bullets: [
+      '12 windows, inside and out, plus tracks',
+      'Free screen clean, photo report, and a Meet the crew card',
+      'Streak-free or we come back free within 7 days',
+      'Quarterly cleans are $170 a visit after this one',
+    ],
+    ctaLabel: 'Book the $180 clean',
+    secondaryCtaLabel: 'Build a custom quote',
+    ctaHref: `${CLEAR_VIEW_LAUNCH.href}&utm_content=window-cleaning-south-brisbane`,
+    secondaryHref: '/services?service=windows',
   },
   'yard-care-logan': {
     slug: 'yard-care-logan',
