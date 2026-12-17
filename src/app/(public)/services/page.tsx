@@ -106,7 +106,7 @@ import { useRouteResult } from './lib/hooks/useRouteResult';
 import { Tile, glassCard, CommSqmSlider, NumberStepper } from './components/shared/UIComponents';
 import { SERVICES_REFRESH, RefreshServiceTile, ServicesTrustStrip, RefreshStepper, REFRESH_FALLBACK_DETAIL } from './components/shared/ServicesRefresh';
 /** v7 (SERVICES_REFRESH, Home): standalone cards removed as unprofitable. Bin cleaning is a Yard Care extra instead. */
-const REFRESH_CUT_HOME_CARDS = ['dump:dump_runs', 'dump:dump_delivery', 'dump:bin_cleans', 'laundry_sneakers:laundry', 'laundry_sneakers:sneaker_care'];
+const REFRESH_CUT_HOME_CARDS = ['dump:dump_runs', 'dump:dump_delivery', 'dump:dump_transport', 'dump:bin_cleans', 'laundry_sneakers:laundry', 'laundry_sneakers:sneaker_care'];
 const REFRESH_WHEELIE_BIN_PRICE = 25;
 const refreshWheelieBins = (S: { service?: string; context?: string; paramsByService?: Record<string, Record<string, number | undefined>> }) =>
   SERVICES_REFRESH && S.service === 'yard' && S.context !== 'ndis'
@@ -1102,8 +1102,9 @@ function ServicesPageContent() {
   // Transport & Haul (dump cards) or Window Cleaning (laundry / sneaker cards).
   useEffect(() => {
     if (!SERVICES_REFRESH || S.context !== 'home') return;
-    if (S.service === 'dump' && S.scope !== 'dump_transport') {
-      dispatch({ type: 'merge', value: { service: 'dump', scope: 'dump_transport', step: 2 } });
+    if (S.service === 'dump') {
+      // v8: Transport & Haul removed too, so every dump card falls back to Window Cleaning.
+      dispatch({ type: 'merge', value: { service: 'windows', scope: 'windows_full', step: 2 } });
     } else if (S.service === 'laundry_sneakers') {
       dispatch({ type: 'merge', value: { service: 'windows', scope: 'windows_full', step: 2 } });
     }
