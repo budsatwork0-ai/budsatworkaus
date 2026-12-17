@@ -2369,7 +2369,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             )}
 
             <div className={SERVICES_REFRESH ? 'space-y-4 md:space-y-6' : 'space-y-8'}>
-            <section className={cls(SERVICES_REFRESH ? 'mb-0' : 'mb-12', S.service === 'yard' && !SERVICES_REFRESH && 'hidden')}>
+            <section className={cls(SERVICES_REFRESH ? 'mb-0' : 'mb-12', S.service === 'yard' && !SERVICES_REFRESH && 'hidden', SERVICES_REFRESH && S.step === 3 && 'hidden')}>
               <div>
                   <h1 className={PREMIUM_UI ? "text-[34px] md:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-slate-900" : "text-4xl md:text-5xl font-semibold tracking-tight text-slate-900"}>What can we help with today?</h1>
                   <p className={PREMIUM_UI ? "mt-3 text-slate-500 text-[17px] tracking-[-0.01em]" : "mt-2 text-slate-500 text-base"}>Choose a service and we&apos;ll build a clear quote with you.</p>
@@ -4726,7 +4726,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               {/* v11 (SERVICES_REFRESH): compact 1-line summary at the top, details collapsed by default. */}
               {SERVICES_REFRESH && (
                 <div className="rounded-2xl border border-black/10 bg-white/90 shadow-[0_1px_3px_rgba(15,23,42,0.05)]" data-testid="simple-step3-summary">
-                  <div className="flex items-center gap-2 px-3 py-2.5">
+                  <div className="flex items-center gap-1.5 px-2.5 py-2.5">
                     <button
                       type="button"
                       onClick={() => goToStep(2)}
@@ -4735,7 +4735,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
                     </button>
-                    <div className="min-w-0 flex-1 truncate text-[15px] font-semibold text-slate-900">
+                    <div className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-slate-900 [overflow-wrap:anywhere]">
                       {SERVICES.find((x) => x.key === S.service)?.label ?? S.service}
                       <span className="mx-1.5 font-normal text-slate-400">·</span>
                       <span style={{ color: 'var(--accent)' }}>{priceLabel}</span>
