@@ -703,7 +703,15 @@ function Milestone({
 }
 
 export default function GetInvolvedClient(props: Props) {
-  if (GET_INVOLVED_ENQUIRY_ENABLED) return <GetInvolvedRefresh heroImageUrl={props.heroImageUrl} />;
+  if (GET_INVOLVED_ENQUIRY_ENABLED) {
+    return (
+      <GetInvolvedRefresh
+        heroImageUrl={props.heroImageUrl}
+        socialItems={props.socialItems}
+        stats={props.stats}
+      />
+    );
+  }
   return <GetInvolvedLegacy {...props} />;
 }
 
