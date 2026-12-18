@@ -1101,8 +1101,11 @@ function StorySections({ ctaRef }: { ctaRef: React.RefObject<HTMLDivElement | nu
               : { src: '/images/window-clean-after.webp', alt: 'Window after a Buds At Work window clean' }}
           />
         </StoryFade>
-        <StoryFade delay={0.18} className="mt-7 text-center">
+        <StoryFade delay={0.18} className="mt-7 flex flex-col items-center gap-3 text-center">
           <MsLink href="/services?service=windows" track="homepage_proof_window_quote_click">Get a window quote</MsLink>
+          {SERVICES_REFRESH && (
+            <MsLink href="/services/windows" track="homepage_window_learn_more">Learn more about window cleaning</MsLink>
+          )}
         </StoryFade>
       </section>
 
@@ -1277,8 +1280,11 @@ function ModernSections({ ctaRef }: { ctaRef: React.RefObject<HTMLDivElement | n
             </div>
           </FadeUp>
           )}
-          <div ref={baLinkRef} className="mt-6 text-center">
+          <div ref={baLinkRef} className="mt-6 flex flex-col items-center gap-3 text-center">
             <MsLink href="/services?service=windows" track="homepage_proof_window_quote_click">Get a window quote</MsLink>
+            {SERVICES_REFRESH && (
+              <MsLink href="/services/windows" track="homepage_window_learn_more">Learn more about window cleaning</MsLink>
+            )}
           </div>
         </section>
 

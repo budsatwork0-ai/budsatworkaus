@@ -5,6 +5,7 @@ import { SCShell, SCSegment, SCStepper, SCCycle, SCMore, SCFooter } from './comp
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Toaster, toast } from 'sonner';
 import { sendGAEvent } from '@next/third-parties/google';
@@ -2447,6 +2448,18 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   <p className={PREMIUM_UI ? "mt-3 text-slate-500 text-[17px] tracking-[-0.01em]" : "mt-2 text-slate-500 text-base"}>Choose a service and we&apos;ll build a clear quote with you.</p>
                   {SERVICES_REFRESH && S.step === 1 && (
                     <ServicesTrustStrip items={['Local to Logan & South Brisbane', 'Free quote in about 2 minutes']} />
+                  )}
+                  {SERVICES_REFRESH && S.step < 3 && S.context !== 'ndis' && (
+                    <p className="mt-3 text-[14px]">
+                      <Link
+                        href="/services/windows"
+                        data-track="services_window_learn_more"
+                        className="font-medium underline-offset-2 hover:underline"
+                        style={{ color: 'var(--accent)' }}
+                      >
+                        Learn more about Window Cleaning
+                      </Link>
+                    </p>
                   )}
               </div>
               {/* Step progress indicator */}
