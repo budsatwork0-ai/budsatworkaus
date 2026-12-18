@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import SponsorModal from './SponsorModal';
+import { GET_INVOLVED_ENQUIRY_ENABLED } from './WorkEnquiryForm';
+import GetInvolvedRefresh from './GetInvolvedRefresh';
 import type { FundraisingItem } from '@/app/api/fundraising/route';
 import type { SiteImpactStats } from '@/app/api/site-impact-stats/route';
 import type { SocialProofItem } from '@/app/api/social-proof/route';
@@ -265,6 +267,8 @@ function FundraisingCard({ item }: { item: FundraisingItem }) {
                     key={cents}
                     type="button"
                     onClick={() => selectPreset(cents)}
+                    data-track="get_involved_amount_click"
+                    data-track-label={label}
                     className="rounded-full border py-2.5 text-sm font-black transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                     style={{
                       background: active ? c.green : 'transparent',
@@ -279,6 +283,8 @@ function FundraisingCard({ item }: { item: FundraisingItem }) {
               <button
                 type="button"
                 onClick={selectCustom}
+                data-track="get_involved_amount_click"
+                data-track-label="Custom"
                 className="rounded-full border py-2.5 text-sm font-black transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                 style={{
                   background: isCustom ? c.green : 'transparent',
@@ -331,6 +337,8 @@ function FundraisingCard({ item }: { item: FundraisingItem }) {
                 type="button"
                 onClick={handleContribute}
                 disabled={!isValid || loading}
+                data-track="get_involved_contribute_click"
+                data-track-label={item.title}
                 className="flex-[2] min-h-[46px] rounded-full py-3 text-sm font-black transition-transform hover:-translate-y-0.5 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                 style={{ background: c.green, color: '#fff' }}
               >
@@ -357,6 +365,8 @@ function FundraisingCard({ item }: { item: FundraisingItem }) {
             <button
               type="button"
               onClick={() => setPicking(true)}
+              data-track="get_involved_fund_click"
+              data-track-label={item.title}
               className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-black transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               style={{ background: c.green, color: '#fff' }}
             >
@@ -470,6 +480,8 @@ function SocialCard({ item }: { item: SocialProofItem }) {
             <button
               type="button"
               onClick={() => setEmbedState('loading')}
+              data-track="get_involved_video_play"
+              data-track-label={item.title}
               className="absolute inset-0 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E7A637]"
               aria-label={`Play: ${item.title}`}
             >
@@ -501,6 +513,8 @@ function SocialCard({ item }: { item: SocialProofItem }) {
               href={item.source_url}
               target="_blank"
               rel="noopener noreferrer"
+              data-track="get_involved_social_click"
+              data-track-label={`Watch on ${PLATFORM_LABELS[item.platform]}`}
               className="absolute inset-0 flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E7A637]"
             >
               {item.thumbnail_url ? (
@@ -548,6 +562,8 @@ function SocialCard({ item }: { item: SocialProofItem }) {
             href={item.source_url}
             target="_blank"
             rel="noopener noreferrer"
+            data-track="get_involved_social_click"
+            data-track-label="View"
             className="text-xs font-black transition-opacity hover:opacity-70"
             style={{ color: c.leaf }}
           >
@@ -631,6 +647,8 @@ function SocialLinks() {
           href={ch.href}
           target="_blank"
           rel="noopener noreferrer"
+          data-track="get_involved_social_click"
+          data-track-label={ch.label}
           className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-black transition hover:bg-[#F1F7F3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
           style={{ borderColor: c.line, color: c.green }}
         >
@@ -684,7 +702,20 @@ function Milestone({
   );
 }
 
-export default function GetInvolvedClient({ items, stats, socialItems, heroImageUrl }: Props) {
+export default function GetInvolvedClient(props: Props) {
+  if (GET_INVOLVED_ENQUIRY_ENABLED) {
+    return (
+      <GetInvolvedRefresh
+        heroImageUrl={props.heroImageUrl}
+        socialItems={props.socialItems}
+        stats={props.stats}
+      />
+    );
+  }
+  return <GetInvolvedLegacy {...props} />;
+}
+
+function GetInvolvedLegacy({ items, stats, socialItems, heroImageUrl }: Props) {
   const [showSponsorModal, setShowSponsorModal] = useState(false);
   const [donating, setDonating] = useState(false);
   const [heroMissing, setHeroMissing] = useState(false);
@@ -785,11 +816,11 @@ export default function GetInvolvedClient({ items, stats, socialItems, heroImage
               Buds At Work helps people with disabilities build confidence, skills and income through real local jobs across Logan and South Brisbane.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#wishlist" className="inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 py-3 text-sm font-black shadow-[0_18px_36px_rgba(0,0,0,0.22)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: c.mustard, color: c.green }}>
+              <a href="#wishlist" data-track="get_involved_wishlist_click" data-track-label="Support The Next Opportunity" className="inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 py-3 text-sm font-black shadow-[0_18px_36px_rgba(0,0,0,0.22)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: c.mustard, color: c.green }}>
                 Support The Next Opportunity
                 <Arrow />
               </a>
-              <a href="#meet-silvan" className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-white/50 bg-white/12 px-7 py-3 text-sm font-black text-white backdrop-blur-sm transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+              <a href="#meet-silvan" data-track="get_involved_meet_silvan_click" data-track-label="Meet Silvan" className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-white/50 bg-white/12 px-7 py-3 text-sm font-black text-white backdrop-blur-sm transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                 Meet Silvan
               </a>
             </div>
@@ -951,7 +982,7 @@ export default function GetInvolvedClient({ items, stats, socialItems, heroImage
               <p className="max-w-2xl text-lg leading-8 text-white/78">
                 The next funding needs are being prepared. You can still support the work directly or start a conversation about equipment, jobs and training.
               </p>
-              <button type="button" onClick={() => setShowSponsorModal(true)} className="mt-6 inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 py-3 text-sm font-black transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: c.mustard, color: c.green }}>
+              <button type="button" onClick={() => setShowSponsorModal(true)} data-track="get_involved_conversation_click" data-track-label="Start A Conversation" className="mt-6 inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 py-3 text-sm font-black transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: c.mustard, color: c.green }}>
                 Start A Conversation
                 <Arrow />
               </button>
@@ -1003,12 +1034,12 @@ export default function GetInvolvedClient({ items, stats, socialItems, heroImage
                 <h3 className="mt-5 text-lg font-black leading-tight" style={{ color: c.green }}>{card.title}</h3>
                 <p className="mt-3 flex-1 text-sm leading-6" style={{ color: c.muted }}>{card.body}</p>
                 {card.href ? (
-                  <Link href={card.href} className="mt-5 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-black transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: c.green, color: '#fff' }}>
+                  <Link href={card.href} data-track="get_involved_book_job_click" data-track-label={card.cta} className="mt-5 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-black transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: c.green, color: '#fff' }}>
                     {card.cta}
                     <Arrow />
                   </Link>
                 ) : (
-                  <button type="button" onClick={() => setShowSponsorModal(true)} className="mt-5 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-black transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: c.green, color: '#fff' }}>
+                  <button type="button" onClick={() => setShowSponsorModal(true)} data-track="get_involved_conversation_click" data-track-label={card.cta} className="mt-5 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-black transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: c.green, color: '#fff' }}>
                     {card.cta}
                     <Arrow />
                   </button>
@@ -1038,15 +1069,15 @@ export default function GetInvolvedClient({ items, stats, socialItems, heroImage
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row md:flex-col">
-            <a href="#wishlist" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-8 py-3 text-sm font-black shadow-[0_18px_36px_rgba(0,0,0,0.22)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: c.mustard, color: c.green }}>
+            <a href="#wishlist" data-track="get_involved_wishlist_click" data-track-label="Support A Wishlist Item" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-8 py-3 text-sm font-black shadow-[0_18px_36px_rgba(0,0,0,0.22)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: c.mustard, color: c.green }}>
               Support A Wishlist Item
               <Arrow />
             </a>
-            <Link href="/services" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/50 bg-white/12 px-8 py-3 text-sm font-black text-white backdrop-blur-sm transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+            <Link href="/services" data-track="get_involved_book_job_click" data-track-label="Book A Job" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/50 bg-white/12 px-8 py-3 text-sm font-black text-white backdrop-blur-sm transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
               Book A Job
               <Arrow />
             </Link>
-            <button type="button" onClick={() => handleDonate(5000)} disabled={donating} className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/35 px-8 py-3 text-sm font-black text-white transition-transform hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+            <button type="button" onClick={() => handleDonate(5000)} disabled={donating} data-track="get_involved_donate_click" data-track-label="Support $50" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/35 px-8 py-3 text-sm font-black text-white transition-transform hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
               Support $50
             </button>
           </div>

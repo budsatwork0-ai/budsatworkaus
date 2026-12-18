@@ -1,10 +1,74 @@
+import { REFRESH_META_DESCRIPTION, REFRESH_OFFERS, SERVICES_REFRESH } from '@/app/ui/home/services-refresh-copy';
+
+const LEGACY_OFFERS = [
+  {
+    '@type': 'Offer',
+    itemOffered: {
+      '@type': 'Service',
+      name: 'Home Cleaning',
+      description: 'Professional home and end-of-lease cleaning services',
+    },
+  },
+  {
+    '@type': 'Offer',
+    itemOffered: {
+      '@type': 'Service',
+      name: 'Window Cleaning',
+      description: 'Single and multi-storey window cleaning',
+    },
+  },
+  {
+    '@type': 'Offer',
+    itemOffered: {
+      '@type': 'Service',
+      name: 'Yard Care',
+      description: 'Mowing, edging, garden care, and light maintenance',
+    },
+  },
+  {
+    '@type': 'Offer',
+    itemOffered: {
+      '@type': 'Service',
+      name: 'Dump Runs',
+      description: 'Rubbish removal and item disposal services',
+    },
+  },
+  {
+    '@type': 'Offer',
+    itemOffered: {
+      '@type': 'Service',
+      name: 'Car Detailing',
+      description: 'Car cleaning and detailing packages',
+    },
+  },
+  {
+    '@type': 'Offer',
+    itemOffered: {
+      '@type': 'Service',
+      name: 'Laundry & Sneaker Care',
+      description: 'Wash, fold, and sneaker cleaning services',
+    },
+  },
+];
+
+const REFRESH_OFFER_CATALOG = REFRESH_OFFERS.map((offer) => ({
+  '@type': 'Offer',
+  itemOffered: {
+    '@type': 'Service',
+    name: offer.name,
+    description: offer.description,
+  },
+}));
+
 export function LocalBusinessSchema() {
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
     '@id': 'https://budsatwork.com/#organization',
     name: 'Buds At Work',
-    description: 'Quote-first local services in Logan & South Brisbane: home cleaning, window cleaning, yard care, dump runs, car detailing, and NDIS-friendly support.',
+    description: SERVICES_REFRESH
+      ? REFRESH_META_DESCRIPTION
+      : 'Quote-first local services in Logan & South Brisbane: home cleaning, window cleaning, yard care, dump runs, car detailing, and NDIS-friendly support.',
     url: 'https://budsatwork.com',
     image: 'https://budsatwork.com/og-image.svg',
     email: 'admin@budsatwork.com',
@@ -41,56 +105,7 @@ export function LocalBusinessSchema() {
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
       name: 'Home & Property Services',
-      itemListElement: [
-        {
-          '@type': 'Offer',
-          itemOffered: {
-            '@type': 'Service',
-            name: 'Home Cleaning',
-            description: 'Professional home and end-of-lease cleaning services',
-          },
-        },
-        {
-          '@type': 'Offer',
-          itemOffered: {
-            '@type': 'Service',
-            name: 'Window Cleaning',
-            description: 'Single and multi-storey window cleaning',
-          },
-        },
-        {
-          '@type': 'Offer',
-          itemOffered: {
-            '@type': 'Service',
-            name: 'Yard Care',
-            description: 'Mowing, edging, garden care, and light maintenance',
-          },
-        },
-        {
-          '@type': 'Offer',
-          itemOffered: {
-            '@type': 'Service',
-            name: 'Dump Runs',
-            description: 'Rubbish removal and item disposal services',
-          },
-        },
-        {
-          '@type': 'Offer',
-          itemOffered: {
-            '@type': 'Service',
-            name: 'Car Detailing',
-            description: 'Car cleaning and detailing packages',
-          },
-        },
-        {
-          '@type': 'Offer',
-          itemOffered: {
-            '@type': 'Service',
-            name: 'Laundry & Sneaker Care',
-            description: 'Wash, fold, and sneaker cleaning services',
-          },
-        },
-      ],
+      itemListElement: SERVICES_REFRESH ? REFRESH_OFFER_CATALOG : LEGACY_OFFERS,
     },
     sameAs: [
       'https://www.facebook.com/people/Buds-At-Work/61579013228527/',

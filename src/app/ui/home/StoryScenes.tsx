@@ -13,7 +13,7 @@ import ServicesCoverflow from './ServicesCoverflow';
 import BeforeAfterSlider from './BeforeAfterSlider';
 import type { CarouselService } from './ServicesCarousel';
 import { HOME_FOUNDING_STORY } from './flags';
-import { SERVICES_REFRESH } from '@/app/(public)/services/components/shared/ServicesRefresh';
+import { REFRESH_SERVICES_INTRO, SERVICES_REFRESH } from './services-refresh-copy';
 
 const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], display: 'swap', preload: false });
 
@@ -293,7 +293,7 @@ function Craft({ services }: { services: CarouselService[] }) {
         </h2>
         <div className="flex items-end justify-between gap-6 md:col-span-4 md:flex-col md:items-end md:justify-end md:text-right">
           <p className="max-w-[16rem] text-[15px] leading-relaxed" style={{ color: INK_SOFT, fontFamily: SANS }}>
-            Practical services to make your life easier, priced upfront.
+            {SERVICES_REFRESH ? REFRESH_SERVICES_INTRO : 'Practical services to make your life easier, priced upfront.'}
           </p>
           <p className="shrink-0 tabular-nums text-[13px] tracking-[0.12em]" style={{ fontFamily: MONO, color: INK_FAINT }} aria-hidden>
             <span style={{ color: INK }}>{pad(active + 1)}</span> / {pad(services.length)}

@@ -10,8 +10,16 @@ import Link from 'next/link';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion, useInView, useMotionValue, useSpring } from 'framer-motion';
 import { publicTheme } from '@/lib/design-system/themes';
-import { MARKETING_SERVICE_LIST } from '@/lib/marketing-services';
-import { SERVICES_REFRESH } from '@/app/(public)/services/components/shared/ServicesRefresh';
+import { MARKETING_SERVICES, MARKETING_SERVICE_LIST } from '@/lib/marketing-services';
+import {
+  REFRESH_HERO_SUB,
+  REFRESH_HERO_SUB_WITH_PROMISE,
+  REFRESH_HOME_CARDS,
+  REFRESH_ROTATING_WORDS,
+  REFRESH_SERVICES_INTRO,
+  REFRESH_STEP_PICK,
+  SERVICES_REFRESH,
+} from './services-refresh-copy';
 
 // Art-directed scenes, loaded only when HOME_HERO_SHEET_TRANSITION is on (preview).
 // HOME_STORY_SCENES false falls back to the earlier six-frame StorySections.
@@ -22,7 +30,9 @@ const StoryScenes = HOME_HERO_SHEET_TRANSITION ? dynamic(() => import('./StorySc
 const BRAND = publicTheme.color;
 
 // ─── Rotating headline words ───────────────────────────────────────────────────
-const ROTATING_WORDS = ['home', 'garden', 'car', 'yard', 'laundry', 'bins', 'delivery', 'shoes'];
+const ROTATING_WORDS = SERVICES_REFRESH
+  ? [...REFRESH_ROTATING_WORDS]
+  : ['home', 'garden', 'car', 'yard', 'laundry', 'bins', 'delivery', 'shoes'];
 
 // ─── Icons ─────────────────────────────────────────────────────────────────────
 const icoBase = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -37,6 +47,8 @@ const icons = {
   dump:       <Icon><path d="M3 16V7a2 2 0 0 1 2-2h8v11"/><path d="M13 10h4l3 3v3h-3"/><circle cx="7" cy="17.5" r="1.2"/><circle cx="17" cy="17.5" r="1.2"/></Icon>,
   auto:       <Icon><path d="M3 13l2-5a3 3 0 0 1 2.8-2h8.4A3 3 0 0 1 19 8l2 5"/><path d="M5 13h14"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/><path d="M3 13v4M21 13v4"/></Icon>,
   laundry:    <Icon><path d="M3 16c4 0 6-2 7-4l5 3c2 1 3 1 6 1v2H3z"/><path d="M10 12l1-2"/></Icon>,
+  commercial: <Icon><path d="M4 20V6l8-3v17"/><path d="M12 9h8v11"/><path d="M7 9h2M7 13h2M7 17h2M15 13h2M15 17h2"/><path d="M3 20h18"/></Icon>,
+  ndisCard:   <Icon><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></Icon>,
   check:      <Icon size={14}><path d="M5 12l5 5L20 7"/></Icon>,
   arrowRight: <Icon size={16}><path d="M5 12h12"/><path d="M13 6l6 6-6 6"/></Icon>,
   chevDown:   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} width={20} height={20} aria-hidden><path d="M6 9l6 6 6-6"/></svg>,
@@ -51,24 +63,47 @@ const icons = {
 };
 
 // ─── Data ──────────────────────────────────────────────────────────────────────
-const SERVICES = MARKETING_SERVICE_LIST.map((service) => ({
+function serviceIcon(key: string) {
+  if (key === 'windows') return icons.windows;
+  if (key === 'cleaning') return icons.cleaning;
+  if (key === 'yard') return icons.yard;
+  if (key === 'dump') return icons.dump;
+  if (key === 'auto') return icons.auto;
+  if (key === 'commercial') return icons.commercial;
+  if (key === 'ndis') return icons.ndisCard;
+  return icons.laundry;
+}
+
+const LEGACY_SERVICES = MARKETING_SERVICE_LIST.map((service) => ({
   ...service,
-  icon:
-    service.key === 'windows' ? icons.windows :
-    service.key === 'cleaning' ? icons.cleaning :
-    service.key === 'yard' ? icons.yard :
-    service.key === 'dump' ? icons.dump :
-    service.key === 'auto' ? icons.auto :
-    icons.laundry,
+  icon: serviceIcon(service.key),
+  priceLine: undefined as string | undefined,
   // Removed "Popular" flag — no usage data yet to justify the badge.
   popular: false,
 }));
+
+// Live lineup only. From-prices stay the existing marketing figures.
+// Commercial and NDIS cards have no current from-price, so they say "Free quote".
+const REFRESH_SERVICES = REFRESH_HOME_CARDS.map((card) => ({
+  key: card.key,
+  label: card.label,
+  shortLabel: card.label,
+  href: card.href,
+  from: card.priceKey ? MARKETING_SERVICES[card.priceKey].from : '',
+  priceLine: card.priceLine,
+  icon: serviceIcon(card.key),
+  popular: false,
+}));
+
+const SERVICES = SERVICES_REFRESH ? REFRESH_SERVICES : LEGACY_SERVICES;
 
 const STEPS = [
   {
     n: '01',
     title: 'Pick your service',
-    body: 'Choose from 6 services. See live pricing as you configure — no hidden multipliers, no callbacks.',
+    body: SERVICES_REFRESH
+      ? REFRESH_STEP_PICK
+      : 'Choose from 6 services. See live pricing as you configure — no hidden multipliers, no callbacks.',
     tool: { icon: icons.map,  label: 'Draw your yard on Google Maps' },
   },
   {
@@ -351,7 +386,9 @@ export default function HomePage() {
             transition={{ delay: 0.34, duration: 0.55 }}
           >
             {CLEAN_HERO ? (
-              <span style={{ fontFamily: SYSTEM_FONT, color: 'rgba(255,255,255,0.82)' }}>Cleaning, yard care and more across Logan &amp; South Brisbane.</span>
+              <span style={{ fontFamily: SYSTEM_FONT, color: 'rgba(255,255,255,0.82)' }}>{SERVICES_REFRESH ? REFRESH_HERO_SUB : 'Cleaning, yard care and more across Logan & South Brisbane.'}</span>
+            ) : SERVICES_REFRESH ? (
+              <>{REFRESH_HERO_SUB_WITH_PROMISE}</>
             ) : (<>
             Cleaning, yard care, dump runs, car detailing &amp; more.
             Get a real price in minutes — not a callback next week.
@@ -549,7 +586,7 @@ export default function HomePage() {
           {/* ── Services grid ─────────────────────────────────────────── */}
           <section>
             <FadeUp className="text-center mb-10">
-              <Eyebrow>Six services · One platform</Eyebrow>
+              <Eyebrow>{SERVICES_REFRESH ? 'Home, business & NDIS-ready' : 'Six services · One platform'}</Eyebrow>
               <SectionH2 center>What we do</SectionH2>
               <p className="mt-3 text-[15px] max-w-sm mx-auto" style={{ color: BRAND.muted }}>
                 Pick a service and your live quote builds instantly.
@@ -581,7 +618,7 @@ export default function HomePage() {
                         {s.icon}
                       </div>
                       <p className="font-semibold text-[15px]" style={{ color: BRAND.text }}>{s.label}</p>
-                      <p className="text-[12px] mt-0.5" style={{ color: BRAND.muted }}>From ${s.from}</p>
+                      <p className="text-[12px] mt-0.5" style={{ color: BRAND.muted }}>{s.priceLine ?? `From $${s.from}`}</p>
 
                       <div
                         className="mt-2 flex items-center gap-1 text-[13px] font-medium opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-150"
@@ -787,7 +824,7 @@ function ModernHeroText({ word, show }: { word: string; show: boolean }) {
         <span className="block">looked after.</span>
       </h1>
       <p className="mt-5 mx-auto max-w-md text-[17px] md:text-[19px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.7)' }}>
-        Cleaning, yard care and more across Logan &amp; South Brisbane.
+        {SERVICES_REFRESH ? REFRESH_HERO_SUB : 'Cleaning, yard care and more across Logan & South Brisbane.'}
       </p>
       <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-5">
         <Link
@@ -924,7 +961,9 @@ function RichServices() {
               <span className="flex h-10 w-10 [@media(max-height:700px)]:h-8 [@media(max-height:700px)]:w-8 items-center justify-center rounded-[12px]" style={{ background: 'rgba(21,128,61,0.1)', color: MS_GREEN }}>{s.icon}</span>
               <span className="mt-3 [@media(max-height:700px)]:mt-2 text-[15px] [@media(max-height:700px)]:text-[14px] font-semibold leading-snug text-neutral-900" style={{ letterSpacing: '-0.01em' }}>{s.label}</span>
               <span className="mt-auto pt-1.5 flex items-baseline justify-between">
-                <span className="text-[13px] text-neutral-500">From <span className="text-[16px] font-semibold tabular-nums text-neutral-900">${s.from}</span></span>
+                {s.priceLine
+                  ? <span className="text-[13px] text-neutral-500">{s.priceLine}</span>
+                  : <span className="text-[13px] text-neutral-500">From <span className="text-[16px] font-semibold tabular-nums text-neutral-900">${s.from}</span></span>}
                 <span aria-hidden className="text-[15px]" style={{ color: MS_GREEN }}>›</span>
               </span>
             </motion.div>
@@ -1033,7 +1072,7 @@ function StorySections({ ctaRef }: { ctaRef: React.RefObject<HTMLDivElement | nu
         <StoryHeading
           eyebrow="OUR SERVICES"
           title="What we do"
-          sub="Practical services to make your life easier."
+          sub={SERVICES_REFRESH ? REFRESH_SERVICES_INTRO : 'Practical services to make your life easier.'}
         />
         <div className="w-full">
           <ServicesCoverflow services={SERVICES} />
@@ -1258,7 +1297,7 @@ function ModernSections({ ctaRef }: { ctaRef: React.RefObject<HTMLDivElement | n
               <FadeUp className="text-center">
                 <p className="text-[12px] font-medium tracking-[0.18em] text-neutral-500">OUR SERVICES</p>
                 <h2 className="mt-2 text-[clamp(2.2rem,8vw,3.5rem)] font-bold leading-[1.05] text-neutral-900" style={{ letterSpacing: '-0.04em' }}>What we do<span style={{ color: MS_GREEN }}>.</span></h2>
-                <p className="mt-2.5 mx-auto max-w-md text-[16px] [@media(max-height:700px)]:text-[15px] leading-relaxed text-neutral-500">Practical services to make your life easier.</p>
+                <p className="mt-2.5 mx-auto max-w-md text-[16px] [@media(max-height:700px)]:text-[15px] leading-relaxed text-neutral-500">{SERVICES_REFRESH ? REFRESH_SERVICES_INTRO : 'Practical services to make your life easier.'}</p>
               </FadeUp>
               <div className={HOME_CAROUSEL_CLEAN_BG ? '-mx-10 md:mx-0' : '-mx-6 md:mx-0'}>{HOME_SERVICES_COVERFLOW ? <ServicesCoverflow services={SERVICES} /> : <ServicesCarousel services={SERVICES} />}</div>
             </>
@@ -1272,7 +1311,7 @@ function ModernSections({ ctaRef }: { ctaRef: React.RefObject<HTMLDivElement | n
                   <Link href={s.href} className={`group flex items-center gap-4 ${HOME_FULLSCREEN_SECTIONS ? 'py-3 [@media(min-height:740px)]:py-4' : 'py-4'}`}>
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-800">{s.icon}</span>
                     <span className="flex-1 text-[16px] font-medium text-neutral-900">{s.label}</span>
-                    <span className="text-[14px] text-neutral-500 tabular-nums">From ${s.from}</span>
+                    <span className="text-[14px] text-neutral-500 tabular-nums">{s.priceLine ?? `From $${s.from}`}</span>
                     <span aria-hidden className="text-neutral-300 group-hover:text-neutral-500 transition-colors">›</span>
                   </Link>
                 </li>

@@ -93,7 +93,7 @@ Scoring: Criticality is 1-10. Maturity is 1-5. Executive scores are 1-10 for BV 
 | Owner | CMO / Sales |
 | Criticality / Maturity / Priority | 9 / 3 / 18 |
 | UI pages | `/contact`, `/services`, `/dashboard/leads`, `/dashboard/leads/[id]`, Mission Control open enquiries panel |
-| API routes | `/api/leads/contact`, `/api/leads/messenger`, `/api/leads/phone`, `/api/leads`, `/api/leads/[id]`, `/api/leads/[id]/status`, `/api/webhooks/messenger` |
+| API routes | `/api/leads/contact`, `/api/leads/get-involved`, `/api/leads/messenger`, `/api/leads/phone`, `/api/leads`, `/api/leads/[id]`, `/api/leads/[id]/status`, `/api/webhooks/messenger` |
 | Agents | `phone-transcriber`, `customer-reply`, `quote-triage`, `lead-scorer`, `lapsed-win-back` |
 | Cron / workers | `/api/agents/cron?agent_id=quote-triage` every 15 min; `customer-reply` every 30 min; `lead-scorer` hourly; `lapsed-win-back` weekly |
 | Tables | `leads`, `conversations`, `messages`, `phone_calls`, `agent_runs`, `agent_actions`, `quote_funnel_events` |

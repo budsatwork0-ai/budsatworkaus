@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { COPY, type CarouselService } from './ServicesCarousel';
+import { serviceCardArt, type CarouselService } from './ServicesCarousel';
 import { HOME_CAROUSEL_CLEAN_BG } from './flags';
 
 const GREEN = '#15803D';
@@ -84,7 +84,7 @@ export default function ServicesCoverflow({ services, onActiveChange }: { servic
         style={{ height: cardH + (HOME_CAROUSEL_CLEAN_BG ? 88 : 40), touchAction: 'pan-y' }}
       >
         {services.map((s, i) => {
-          const c = COPY[s.key] ?? COPY.windows;
+          const c = serviceCardArt(s.key);
           const off = i - active;
           const abs = Math.abs(off);
           const scale = abs === 0 ? 1 : abs === 1 ? 0.84 : 0.7;
@@ -125,7 +125,9 @@ export default function ServicesCoverflow({ services, onActiveChange }: { servic
                 <h3 className="text-[22px] font-semibold leading-[1.1]" style={{ letterSpacing: '-0.02em' }}>{s.label}</h3>
                 <p className="mt-1.5 min-h-[2.5em] text-[13.5px] leading-snug text-white/85">{c.line}</p>
                 <div className="mt-3 flex items-center justify-between">
-                  <span className="text-[12.5px] text-white/80">From <span className="font-semibold text-white">${s.from}</span></span>
+                  {s.priceLine
+                    ? <span className="text-[12.5px] text-white/80">{s.priceLine}</span>
+                    : <span className="text-[12.5px] text-white/80">From <span className="font-semibold text-white">${s.from}</span></span>}
                   <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-neutral-900"><Arrow /></span>
                 </div>
               </div>
