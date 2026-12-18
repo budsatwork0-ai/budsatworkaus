@@ -91,7 +91,7 @@ export function WorkEnquiryForm() {
   if (status === 'success') {
     return (
       <div
-        className="rounded-[8px] border bg-white px-5 py-8 text-center shadow-[0_20px_60px_rgba(0,58,52,0.08)] md:px-8"
+        className="rounded-3xl border bg-white px-5 py-10 text-center shadow-[0_24px_60px_rgba(8,44,37,0.12)] md:px-8"
         style={{ borderColor: brand.border }}
         role="status"
         aria-live="polite"
@@ -120,7 +120,7 @@ export function WorkEnquiryForm() {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="rounded-[8px] border bg-white p-5 shadow-[0_20px_60px_rgba(0,58,52,0.08)] md:p-8"
+      className="rounded-3xl border bg-white p-5 shadow-[0_24px_60px_rgba(8,44,37,0.12)] md:p-8"
       style={{ borderColor: brand.border }}
     >
       <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
@@ -132,7 +132,7 @@ export function WorkEnquiryForm() {
       )}
 
       <div>
-        <label htmlFor="enquiry-name" className="block text-sm font-bold" style={{ color: brand.text }}>
+        <label htmlFor="enquiry-name" className="block text-sm font-semibold" style={{ color: brand.text }}>
           Name
         </label>
         <input
@@ -151,7 +151,7 @@ export function WorkEnquiryForm() {
             setName(event.target.value);
             clearField('name');
           }}
-          className="mt-2 w-full min-h-12 rounded-2xl border bg-white px-4 text-base outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
+          className="mt-2 w-full min-h-14 rounded-2xl border bg-[#FFF9EB] px-4 text-base outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
           style={{
             borderColor: errors.name ? '#f87171' : brand.border,
             color: brand.text,
@@ -166,7 +166,7 @@ export function WorkEnquiryForm() {
       </div>
 
       <div className="mt-5">
-        <label htmlFor="enquiry-phone" className="block text-sm font-bold" style={{ color: brand.text }}>
+        <label htmlFor="enquiry-phone" className="block text-sm font-semibold" style={{ color: brand.text }}>
           Phone
         </label>
         <input
@@ -186,7 +186,7 @@ export function WorkEnquiryForm() {
             setPhone(event.target.value);
             clearField('phone');
           }}
-          className="mt-2 w-full min-h-12 rounded-2xl border bg-white px-4 text-base outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
+          className="mt-2 w-full min-h-14 rounded-2xl border bg-[#FFF9EB] px-4 text-base outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
           style={{
             borderColor: errors.phone ? '#f87171' : brand.border,
             color: brand.text,
@@ -205,16 +205,16 @@ export function WorkEnquiryForm() {
         aria-describedby={errors.role ? 'enquiry-role-error' : undefined}
         aria-invalid={errors.role ? true : undefined}
       >
-        <legend className="text-sm font-bold" style={{ color: brand.text }}>
+        <legend className="text-sm font-semibold" style={{ color: brand.text }}>
           I am a…
         </legend>
-        <div className="mt-2 grid gap-2">
+        <div className="mt-2 grid gap-2.5">
           {GET_INVOLVED_ROLES.map((option) => {
             const selected = role === option.value;
             return (
               <label
                 key={option.value}
-                className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border px-4 text-base font-bold"
+                className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border px-4 text-base font-semibold"
                 style={{
                   borderColor: errors.role && !selected ? '#f87171' : selected ? brand.accent : brand.border,
                   background: selected ? brand.accentSoft : '#fff',
@@ -252,7 +252,7 @@ export function WorkEnquiryForm() {
         disabled={sending}
         data-track="get_involved_enquiry_submit"
         data-track-label="Send enquiry"
-        className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full px-6 text-base font-black text-white transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="mt-6 inline-flex min-h-14 w-full items-center justify-center rounded-full px-6 text-base font-semibold text-white shadow-[0_10px_24px_rgba(28,124,84,0.28)] transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
         style={{ background: brand.accent, outlineColor: brand.accent }}
       >
         {sending ? 'Sending…' : 'Send enquiry'}
