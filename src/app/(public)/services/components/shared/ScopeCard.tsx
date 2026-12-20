@@ -46,6 +46,7 @@ export const ScopeCard = React.memo(function ScopeCard({
   onAdd,
   hookText,
   className = '',
+  shellTabIndex = 0,
   activeServiceId,
   setActiveServiceId,
   set,
@@ -82,7 +83,7 @@ export const ScopeCard = React.memo(function ScopeCard({
       key={sc.key}
       data-scope-card={sc.key}
       role="button"
-      tabIndex={0}
+      tabIndex={shellTabIndex}
       aria-pressed={cardActive ? 'true' : 'false'}
       aria-labelledby={labelId}
       style={PREMIUM_UI ? { fontFamily: PREMIUM_FONT } : undefined}

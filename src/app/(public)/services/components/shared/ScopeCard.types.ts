@@ -31,6 +31,8 @@ export type ScopeCardProps = {
   onAdd: (key: string) => void;
   hookText: string;
   className?: string;
+  /** Carousel shells use -1 so a touch doesn't focus the card and scroll-snap jump. */
+  shellTabIndex?: number;
   activeServiceId: string | null;
   setActiveServiceId: Dispatch<SetStateAction<string | null>>;
   set: <K extends keyof WizardState>(key: K, value: WizardState[K]) => void;
@@ -52,6 +54,7 @@ export function scopeCardPropsAreEqual(prev: ScopeCardProps, next: ScopeCardProp
   if (prev.activeServiceId !== next.activeServiceId) return false;
   if (prev.hookText !== next.hookText) return false;
   if (prev.className !== next.className) return false;
+  if ((prev.shellTabIndex ?? 0) !== (next.shellTabIndex ?? 0)) return false;
 
   // Wizard state fields that affect all cards
   if (prev.S.service !== next.S.service) return false;

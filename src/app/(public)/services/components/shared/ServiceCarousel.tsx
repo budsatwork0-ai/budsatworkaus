@@ -6,8 +6,9 @@
  * step 2 (swipe across services). Only rendered when the flag is on.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { SERVICES_REFRESH } from './ServicesRefresh';
+import { readSnapPad, shouldAlignTrack, snapScrollLeft } from './carousel-scroll';
 
 export { SERVICES_REFRESH };
 
@@ -51,35 +52,57 @@ const Arrow = ({ dir }: { dir: 'left' | 'right' }) => (
 export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaLabel, showTabs = false, className = '', mode = 'change', slideClassName, hideSlideHeadings = false, tabsOnly = false }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const programmatic = useRef(false);
+  const pointerDown = useRef(false);
+  const settledKey = useRef<string | null>(null);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const activeKeyRef = useRef(activeKey);
+  activeKeyRef.current = activeKey;
   const activeIndex = Math.max(0, items.findIndex((i) => i.key === activeKey));
   const [visibleIndex, setVisibleIndex] = useState(activeIndex);
   const browse = mode === 'browse';
+  const browseRef = useRef(browse);
+  browseRef.current = browse;
 
   const slideLeft = (track: HTMLDivElement, idx: number) => {
     const slide = track.children[idx] as HTMLElement | undefined;
     if (!slide) return 0;
-    if (browse) return slide.offsetLeft - 32;
-    return slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2;
+    const pad = readSnapPad(track);
+    if (browseRef.current) return snapScrollLeft(track, slide, pad);
+    const padEndRaw = parseFloat(getComputedStyle(track).scrollPaddingRight);
+    const padEnd = Number.isFinite(padEndRaw) ? padEndRaw : pad;
+    const snapport = track.clientWidth - pad - padEnd;
+    return Math.max(0, slide.offsetLeft - pad - (snapport - slide.clientWidth) / 2);
   };
 
-  const scrollToIndex = useCallback((idx: number, smooth = true) => {
+  const scrollToIndex = (idx: number, smooth = true) => {
     const track = trackRef.current;
     if (!track) return;
-    programmatic.current = true;
-    track.scrollTo({ left: slideLeft(track, idx), behavior: smooth ? 'smooth' : 'auto' });
-    window.setTimeout(() => { programmatic.current = false; }, smooth ? 450 : 50);
-  }, []);
+    const targetKey = itemsRef.current[idx]?.key ?? null;
+    const left = slideLeft(track, idx);
+    if (!shouldAlignTrack({
+      targetKey,
+      userSettledKey: settledKey.current,
+      pointerDown: pointerDown.current,
+      distancePx: Math.abs(track.scrollLeft - left),
+    })) {
+      if (settledKey.current && settledKey.current === targetKey) settledKey.current = null;
+      return;
+    }
+    settledKey.current = null;
+    track.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' });
+  };
+  const scrollToIndexRef = useRef(scrollToIndex);
+  scrollToIndexRef.current = scrollToIndex;
 
-  // Keep the track aligned with the active service (e.g. after tapping a tab or dot).
+  // Keep the track aligned with the active service after a tap or dot — not after a swipe.
   useEffect(() => {
     if (browse) return;
     setVisibleIndex(activeIndex);
-    const track = trackRef.current;
-    if (!track) return;
-    const target = slideLeft(track, activeIndex);
-    if (Math.abs(track.scrollLeft - target) > 2) scrollToIndex(activeIndex, false);
-  }, [activeIndex, scrollToIndex, browse]);
+    scrollToIndexRef.current(activeIndex, false);
+  }, [activeIndex, browse]);
 
   const nearestIndex = () => {
     const track = trackRef.current;
@@ -92,15 +115,41 @@ export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaL
     }
     return best;
   };
+  const nearestIndexRef = useRef(nearestIndex);
+  nearestIndexRef.current = nearestIndex;
 
-  const onScroll = () => {
-    if (settleTimer.current) clearTimeout(settleTimer.current);
-    settleTimer.current = setTimeout(() => {
-      const idx = nearestIndex();
-      setVisibleIndex(idx);
-      if (!browse && !programmatic.current && items[idx] && items[idx].key !== activeKey) onChange(items[idx].key);
-    }, 120);
+  const commitSettle = () => {
+    settleTimer.current = null;
+    if (pointerDown.current) return;
+    const idx = nearestIndexRef.current();
+    setVisibleIndex((v) => (v === idx ? v : idx));
+    const item = itemsRef.current[idx];
+    if (!item) return;
+    settledKey.current = item.key;
+    if (!browseRef.current && item.key !== activeKeyRef.current) onChangeRef.current(item.key);
   };
+
+  const scheduleSettle = () => {
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(commitSettle, 160);
+  };
+  const scheduleSettleRef = useRef(scheduleSettle);
+  scheduleSettleRef.current = scheduleSettle;
+
+  useEffect(() => {
+    const endGesture = () => {
+      if (!pointerDown.current) return;
+      pointerDown.current = false;
+      scheduleSettleRef.current();
+    };
+    window.addEventListener('pointerup', endGesture, true);
+    window.addEventListener('pointercancel', endGesture, true);
+    return () => {
+      window.removeEventListener('pointerup', endGesture, true);
+      window.removeEventListener('pointercancel', endGesture, true);
+      if (settleTimer.current) clearTimeout(settleTimer.current);
+    };
+  }, []);
 
   const go = (idx: number) => {
     const clamped = Math.max(0, Math.min(items.length - 1, idx));
@@ -117,16 +166,20 @@ export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaL
 
   return (
     <div
-      className={className}
+      className={className + ' outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40'}
       role="region"
       aria-roledescription="carousel"
       aria-label={ariaLabel}
       data-service-carousel=""
       data-hide-slide-headings={hideSlideHeadings ? '' : undefined}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
     >
-      {hideSlideHeadings && (
-        <style>{'[data-hide-slide-headings] [data-carousel-slide] h3{display:none}[data-hide-slide-headings] [data-carousel-slide] h3+p{display:none}[data-hide-slide-headings] [data-carousel-slide] h3+p+div{margin-top:0}'}</style>
-      )}
+      <style>{`@media (hover: none) and (pointer: coarse) {
+  [data-service-carousel] [data-refresh-tile]:active,
+  [data-service-carousel] [data-scope-card]:active { transform: none; scale: none; }
+}
+${hideSlideHeadings ? '[data-hide-slide-headings] [data-carousel-slide] h3{display:none}[data-hide-slide-headings] [data-carousel-slide] h3+p{display:none}[data-hide-slide-headings] [data-carousel-slide] h3+p+div{margin-top:0}' : ''}`}</style>
       {showTabs && (
         <div className="mb-3 flex items-center gap-2">
           <button
@@ -174,11 +227,11 @@ export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaL
       {!tabsOnly && (
       <div
         ref={trackRef}
-        onScroll={onScroll}
-        onKeyDown={onKeyDown}
-        tabIndex={0}
-        className={'-mx-4 flex snap-x snap-mandatory' + (browse ? ' scroll-pl-8 [&>*]:snap-start' : '') + ' gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 sm:-mx-6 sm:px-6 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'}
-        style={{ scrollPaddingInline: '16px', WebkitOverflowScrolling: 'touch' }}
+        data-carousel-track=""
+        onScroll={scheduleSettle}
+        onPointerDownCapture={() => { pointerDown.current = true; }}
+        className={'-mx-4 flex snap-x snap-mandatory' + (browse ? ' [&>*]:snap-start' : '') + ' gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2 outline-none sm:-mx-6 sm:px-6 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'}
+        style={{ scrollPaddingInline: '16px', WebkitOverflowScrolling: 'touch', touchAction: 'manipulation' }}
       >
         {items.map((it, i) => {
           const isActive = browse ? true : it.key === activeKey;

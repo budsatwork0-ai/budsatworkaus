@@ -114,7 +114,7 @@ const refreshWheelieBins = (S: { service?: string; context?: string; paramsBySer
     : 0;
 import type { GuestSubmitMeta } from '@/components/QuoteAuthGate';
 import { ServiceCarousel, ServiceSlidePreview } from './components/shared/ServiceCarousel';
-import { CardCarousel } from './components/shared/CardCarousel';
+import { CardCarousel, CarouselTapTarget } from './components/shared/CardCarousel';
 import { type ScopeCardProps, type RouteSlot, type LaundrySlot } from './components/shared/ScopeCard.types';
 import { ScopeCard } from './components/shared/ScopeCard';
 import { ALL_CARDS_SHELL, COMMERCIAL_GROUP, ONE_CARD_PER_SERVICE, CARD_GROUPS, PREMIUM_UI, PREMIUM_FONT, SIMPLE_YARD, YARD_FULLSCREEN_DRAW } from './components/shared/simple-cards';
@@ -2401,7 +2401,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 
         <main
           className={cls(
-            'relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8 overflow-x-hidden',
+            'relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8 overflow-x-clip',
             compactYardTop ? 'pt-0 pb-10' : SERVICES_REFRESH ? 'pt-4 pb-10 md:pt-8' : 'py-10',
             SERVICES_REFRESH && S.step >= 2 ? 'pb-10' : (!yardActive && S.step >= 2 ? 'pb-[12rem]' : '')
           )}
@@ -4587,13 +4587,9 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             if (isCurrent || c.panel) {
               const panelNode = c.panel === 'yard' ? yardSimplePanel : ndisStep2PanelFor(c.service as 'cleaning' | 'yard');
               return (
-                <div
-                  className="h-full"
-                  onPointerDownCapture={() => { if (!isCurrent) switchToFlatCard(c); }}
-                  onFocusCapture={() => { if (!isCurrent) switchToFlatCard(c); }}
-                >
+                <CarouselTapTarget className="h-full" enabled={!isCurrent} onTap={() => switchToFlatCard(c)}>
                   {panelNode}
-                </div>
+                </CarouselTapTarget>
               );
             }
             return (
@@ -4640,10 +4636,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             set('step', 3);
           };
           return (
-            <div
-              onPointerDownCapture={() => { if (!isCurrent) switchToFlatCard(c); }}
-              onFocusCapture={() => { if (!isCurrent) switchToFlatCard(c); }}
-            >
+            <CarouselTapTarget enabled={!isCurrent} onTap={() => switchToFlatCard(c)}>
               <ScopeCard
                 S={cardS}
                 sc={sc}
@@ -4651,6 +4644,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 onSelect={onSelectFlat}
                 onAdd={onAddFlat}
                 hookText={hook}
+                shellTabIndex={-1}
                 activeServiceId={sc.key}
                 setActiveServiceId={setActiveServiceId}
                 set={set}
@@ -4664,7 +4658,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 routeSlot={routeSlot}
                 laundrySlot={laundrySlot}
               />
-            </div>
+            </CarouselTapTarget>
           );
         };
 
