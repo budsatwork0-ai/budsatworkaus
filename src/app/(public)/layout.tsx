@@ -14,7 +14,7 @@ import { PublicLeafCursorFollower } from '@/components/PublicLeafCursorFollower'
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="min-h-screen overflow-x-hidden"
+      className="min-h-screen overflow-x-clip"
       style={{ background: brand.bg, color: brand.text }}
     >
       <Header />

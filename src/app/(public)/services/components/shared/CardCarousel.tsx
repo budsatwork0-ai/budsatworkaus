@@ -5,9 +5,14 @@
  * puts a vertical stack of cards into one horizontal swipe row
  * (scroll-snap, peek of the next card, dots, arrow keys and arrow buttons).
  * Only rendered when the flag is on.
+ *
+ * Swipes are native overflow + scroll-snap. scrollTo runs only for taps,
+ * dots, arrows, and an external align — never to "correct" a swipe the
+ * browser just snapped, which is what makes iOS Safari jump.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { readSnapPad, shouldAlignTrack, snapScrollLeft } from './carousel-scroll';
 
 const Arrow = ({ dir }: { dir: 'left' | 'right' }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -38,6 +43,65 @@ type Props = {
   naturalHeight?: boolean;
 };
 
+const COARSE_PRESS_CSS = `
+@media (hover: none) and (pointer: coarse) {
+  [data-card-carousel] [data-scope-card]:active,
+  [data-card-carousel] [data-refresh-tile]:active {
+    transform: none;
+    scale: none;
+  }
+}
+`;
+
+/**
+ * Tap and keyboard focus select a slide. A swipe (finger movement) does not:
+ * selection then comes from the row settling, so the track is not restolen
+ * mid-gesture.
+ */
+export function CarouselTapTarget({
+  enabled,
+  onTap,
+  className,
+  children,
+}: {
+  enabled: boolean;
+  onTap: () => void;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const fromPointer = useRef(false);
+
+  return (
+    <div
+      className={className}
+      onPointerDown={(e) => {
+        if (!enabled) return;
+        fromPointer.current = true;
+        start.current = { x: e.clientX, y: e.clientY };
+      }}
+      onPointerUp={(e) => {
+        if (!enabled) return;
+        const origin = start.current;
+        start.current = null;
+        if (!origin) return;
+        if (Math.abs(e.clientX - origin.x) <= 10 && Math.abs(e.clientY - origin.y) <= 10) onTap();
+      }}
+      onPointerCancel={() => { start.current = null; }}
+      onFocusCapture={() => {
+        if (!enabled) return;
+        if (fromPointer.current) {
+          fromPointer.current = false;
+          return;
+        }
+        onTap();
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function CardCarousel({
   slides,
   ariaLabel,
@@ -53,33 +117,69 @@ export function CardCarousel({
 }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pointerDown = useRef(false);
+  /** Slide the user just snapped to. The align effect must not scrollTo it. */
+  const settledKey = useRef<string | null>(null);
+  const slidesRef = useRef(slides);
+  slidesRef.current = slides;
+  const onSettleRef = useRef(onSettle);
+  onSettleRef.current = onSettle;
   const [visible, setVisible] = useState(0);
   const count = slides.length;
 
-  const slideLeft = (track: HTMLDivElement, idx: number) => {
-    const slide = track.children[idx] as HTMLElement | undefined;
-    if (!slide) return 0;
-    const pad = parseFloat(getComputedStyle(track).paddingLeft) || 0;
-    return Math.max(0, slide.offsetLeft - pad);
-  };
-
-  const scrollToIndex = useCallback((idx: number, smooth = true) => {
+  const scrollToIndex = (idx: number, smooth = true) => {
     const track = trackRef.current;
-    if (!track) return;
-    track.scrollTo({ left: slideLeft(track, idx), behavior: smooth ? 'smooth' : 'auto' });
-  }, []);
+    const slide = track?.children[idx] as HTMLElement | undefined;
+    if (!track || !slide) return;
+    const targetKey = slidesRef.current[idx]?.key ?? null;
+    const left = snapScrollLeft(track, slide);
+    const distancePx = Math.abs(track.scrollLeft - left);
+    if (!shouldAlignTrack({
+      targetKey,
+      userSettledKey: settledKey.current,
+      pointerDown: pointerDown.current,
+      distancePx,
+    })) {
+      if (settledKey.current && settledKey.current === targetKey) settledKey.current = null;
+      return;
+    }
+    settledKey.current = null;
+    track.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' });
+  };
+  const scrollToIndexRef = useRef(scrollToIndex);
+  scrollToIndexRef.current = scrollToIndex;
 
   const nearestIndex = () => {
     const track = trackRef.current;
     if (!track) return 0;
+    const pad = readSnapPad(track);
     let best = 0;
     let bestDist = Infinity;
     for (let i = 0; i < track.children.length; i++) {
-      const d = Math.abs(slideLeft(track, i) - track.scrollLeft);
+      const slide = track.children[i] as HTMLElement;
+      const d = Math.abs(snapScrollLeft(track, slide, pad) - track.scrollLeft);
       if (d < bestDist) { bestDist = d; best = i; }
     }
     return best;
   };
+
+  const commitSettle = () => {
+    settleTimer.current = null;
+    if (pointerDown.current) return;
+    const idx = nearestIndex();
+    setVisible((v) => (v === idx ? v : idx));
+    const key = slidesRef.current[idx]?.key;
+    if (!key) return;
+    settledKey.current = key;
+    onSettleRef.current?.(key, idx);
+  };
+
+  const scheduleSettle = () => {
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(commitSettle, 160);
+  };
+  const scheduleSettleRef = useRef(scheduleSettle);
+  scheduleSettleRef.current = scheduleSettle;
 
   const focusIndex = focusKey ? slides.findIndex((s) => s.key === focusKey) : -1;
   const alignIndex = alignKey ? slides.findIndex((s) => s.key === alignKey) : -1;
@@ -87,19 +187,29 @@ export function CardCarousel({
     const idx = alignIndex >= 0 ? alignIndex : focusIndex;
     if (idx < 0) return;
     setVisible(idx);
-    scrollToIndex(idx, false);
-    const t = window.setTimeout(() => scrollToIndex(idx, false), 120);
-    return () => window.clearTimeout(t);
-  }, [focusIndex, alignIndex, scrollToIndex]);
+    const landedByUser = settledKey.current != null && settledKey.current === slidesRef.current[idx]?.key;
+    scrollToIndexRef.current(idx, false);
+    // Layout can be one frame late on mount. Never schedule that follow-up for a
+    // slide the user just snapped to — a late scrollTo is the iOS snap jump.
+    if (landedByUser) return;
+    const raf = requestAnimationFrame(() => scrollToIndexRef.current(idx, false));
+    return () => cancelAnimationFrame(raf);
+  }, [focusIndex, alignIndex]);
 
-  const onScroll = () => {
-    if (settleTimer.current) clearTimeout(settleTimer.current);
-    settleTimer.current = setTimeout(() => {
-      const idx = nearestIndex();
-      setVisible(idx);
-      if (onSettle && slides[idx]) onSettle(slides[idx].key, idx);
-    }, 140);
-  };
+  useEffect(() => {
+    const endGesture = () => {
+      if (!pointerDown.current) return;
+      pointerDown.current = false;
+      scheduleSettleRef.current();
+    };
+    window.addEventListener('pointerup', endGesture, true);
+    window.addEventListener('pointercancel', endGesture, true);
+    return () => {
+      window.removeEventListener('pointerup', endGesture, true);
+      window.removeEventListener('pointercancel', endGesture, true);
+      if (settleTimer.current) clearTimeout(settleTimer.current);
+    };
+  }, []);
 
   const go = (idx: number) => {
     const clamped = Math.max(0, Math.min(count - 1, idx));
@@ -116,7 +226,16 @@ export function CardCarousel({
   if (count <= 1 && !onSettle) return <div className={className}>{slides.map((s) => <React.Fragment key={s.key}>{s.node}</React.Fragment>)}</div>;
 
   return (
-    <div className={className} role="region" aria-roledescription="carousel" aria-label={ariaLabel} data-card-carousel="">
+    <div
+      className={className + ' outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40'}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={ariaLabel}
+      data-card-carousel=""
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+    >
+      <style>{COARSE_PRESS_CSS}</style>
       {showArrows && (
         <div className="mb-2 hidden justify-end gap-2 md:flex">
           <button
@@ -141,11 +260,11 @@ export function CardCarousel({
       )}
       <div
         ref={trackRef}
-        onScroll={onScroll}
-        onKeyDown={onKeyDown}
-        tabIndex={0}
-        className={[trackClassName, 'relative flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain [overflow-anchor:none] pb-2 outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:snap-start', naturalHeight ? 'items-start' : ''].join(' ')}
-        style={{ scrollPaddingInline: '16px', WebkitOverflowScrolling: 'touch' }}
+        data-carousel-track=""
+        onScroll={scheduleSettle}
+        onPointerDownCapture={() => { pointerDown.current = true; }}
+        className={[trackClassName, 'relative flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain [overflow-anchor:none] pb-2 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:snap-start', naturalHeight ? 'items-start' : ''].join(' ')}
+        style={{ scrollPaddingInline: '16px', WebkitOverflowScrolling: 'touch', touchAction: 'manipulation' }}
       >
         {slides.map((s, i) => (
           <div
