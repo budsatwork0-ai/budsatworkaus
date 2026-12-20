@@ -317,6 +317,30 @@ describe('POST /api/quotes', () => {
     const res = await POST(post({ customer_name: 'Sarah' })); // missing service_type/context
     expect(res.status).toBe(400);
   });
+
+  it('accepts a quote with only name and phone, storing blank email and address as null', async () => {
+    getAuthUser.mockResolvedValue(null);
+    const client = makeClient({ quotes: [] });
+    createServiceClientSafe.mockReturnValue(client);
+    const { POST } = await import('@/app/api/quotes/route');
+
+    const res = await POST(post({
+      customer_name: 'Sarah Thompson',
+      customer_email: '   ',
+      customer_phone: '0412 345 678',
+      service_type: 'cleaning',
+      context: 'home',
+      total: 220,
+      service_address: '',
+    }));
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.quote.customer_email).toBeNull();
+    expect(body.quote.customer_phone).toBe('0412 345 678');
+    expect(body.quote.service_address).toBeNull();
+    expect(String(body.quote.notes ?? '')).not.toMatch(/undefined|Address:/);
+  });
 });
 
 describe('POST /api/quotes — Turnstile soft-fail (TURNSTILE_SOFT_FAIL)', () => {

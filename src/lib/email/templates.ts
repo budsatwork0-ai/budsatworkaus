@@ -527,7 +527,10 @@ export function adminNewQuoteEmail({
   serviceAddress,
   dashboardUrl,
 }: AdminNewQuoteParams): { subject: string; html: string } {
-  const contactLine = [customerEmail, customerPhone].filter(Boolean).join(' · ');
+  const contactLine = [customerEmail, customerPhone]
+    .map((value) => (typeof value === 'string' ? value.trim() : ''))
+    .filter((value) => value && value !== 'undefined' && value !== 'null')
+    .join(' · ');
   return {
     subject: `New quote — ${serviceLabel} from ${customerName}`,
     html: layout(`
@@ -537,7 +540,7 @@ export function adminNewQuoteEmail({
         <div style="font-size:13px;color:${MUTED};margin-bottom:2px;">Customer</div>
         <div style="font-size:16px;font-weight:600;color:${PRIMARY};margin-bottom:8px;">${customerName}</div>
         ${contactLine ? `<div style="font-size:13px;color:${MUTED};">${contactLine}</div>` : ''}
-        ${serviceAddress ? `<div style="font-size:13px;color:${MUTED};margin-top:6px;">${serviceAddress}</div>` : ''}
+        ${typeof serviceAddress === 'string' && serviceAddress.trim() && serviceAddress !== 'undefined' ? `<div style="font-size:13px;color:${MUTED};margin-top:6px;">${serviceAddress.trim()}</div>` : ''}
         <div style="margin-top:12px;font-size:13px;color:${MUTED};">Service</div>
         <div style="font-size:15px;font-weight:600;color:${PRIMARY};">${serviceLabel}</div>
         <div style="margin-top:8px;font-size:13px;color:${MUTED};">Quoted total</div>

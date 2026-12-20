@@ -1,6 +1,7 @@
 'use client';
 
 import { ANALYTICS_FUNNEL_LANDING } from '@/lib/analytics/flags';
+import { getActivePublicAnalyticsSessionId } from '@/lib/analytics/public';
 
 // Separate session key for funnel tracking — uses sessionStorage so it resets
 // on each new tab/browser session, giving true per-session funnel data.
@@ -39,6 +40,8 @@ export type FunnelEventPayload = {
   time_spent_seconds?: number | null;
   config_changes?: number | null;
   quote_submitted?: boolean | null;
+  /** Distinguishes a deliberate tap from a carousel swipe settle. */
+  trigger?: 'swipe' | 'tap' | null;
 };
 
 export function trackFunnelEvent(
@@ -50,10 +53,15 @@ export function trackFunnelEvent(
   const sessionId = getOrCreateFunnelSessionId();
   if (!sessionId) return;
 
+  // Keep the per-tab funnel id, and also send the main analytics_sessions id
+  // so quote_funnel_events can be joined to visitor sessions.
+  const analyticsSessionId = getActivePublicAnalyticsSessionId();
+
   const body = JSON.stringify({
     session_id: sessionId,
     event_name: eventName,
     ...payload,
+    ...(analyticsSessionId ? { analytics_session_id: analyticsSessionId } : {}),
   });
 
   try {

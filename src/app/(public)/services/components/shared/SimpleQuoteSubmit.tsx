@@ -164,7 +164,7 @@ export function SimpleQuoteSubmit({ priceLabel, authed, loading, onGuestSubmit, 
         onClick={handleClick}
         disabled={loading}
         aria-busy={busy}
-        className="w-full h-[52px] rounded-2xl text-[16px] font-semibold text-white flex items-center justify-center gap-2 shadow-[0_8px_22px_rgba(20,83,45,0.22)] transition-all hover:opacity-95 active:scale-[0.99] disabled:opacity-60 bg-emerald-700"
+        className="hidden w-full h-[52px] rounded-2xl text-[16px] font-semibold text-white md:flex items-center justify-center gap-2 shadow-[0_8px_22px_rgba(20,83,45,0.22)] transition-all hover:opacity-95 active:scale-[0.99] disabled:opacity-60 bg-emerald-700"
         style={{ background: 'var(--accent, #047857)' }}
       >
         {busy ? (
@@ -183,8 +183,8 @@ export function SimpleQuoteSubmit({ priceLabel, authed, loading, onGuestSubmit, 
         <p role="alert" className="text-center text-[12px] text-amber-700">{message}</p>
       )}
 
-      <p className="text-center text-[12px] text-slate-500">
-        No payment now — we&apos;ll confirm your time within 2 hours.
+      <p className="hidden text-center text-[12px] text-slate-500 md:block">
+        Local Logan &amp; South Brisbane crew • No payment now • We&apos;ll text you to confirm
       </p>
       <p className="text-center text-[10.5px] leading-relaxed text-slate-400">
         By requesting a quote you agree to our{' '}

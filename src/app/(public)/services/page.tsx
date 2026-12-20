@@ -533,7 +533,7 @@ function ServicesPageContent() {
 
   const [isDistanceInputFocused, setIsDistanceInputFocused] = useState(false);
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
-  const [guestSubmitSuccess, setGuestSubmitSuccess] = useState<{ quoteId: string; email: string } | null>(null);
+  const [guestSubmitSuccess, setGuestSubmitSuccess] = useState<{ quoteId: string; email: string; phone: string } | null>(null);
   const [saveToProfile, setSaveToProfile] = useState(true);
   // True once the /api/portal/profile fetch has settled (success or failure).
   // Used to gate autofocus and validation errors so they never fire before hydration.
@@ -570,6 +570,14 @@ function ServicesPageContent() {
 
   // --- Tracking: record when Step 3 becomes active so we can measure time-to-submit ---
   const step3StartTsRef = useRef<number | null>(null);
+  const step3LoggedRef = useRef(false);
+  const quoteSubmittedRef = useRef(false);
+  const quoteInteractedRef = useRef(false);
+  const markQuoteInteracted = React.useCallback(() => {
+    if (quoteInteractedRef.current) return;
+    quoteInteractedRef.current = true;
+    trackQuoteEvent('quote_interacted', { context: S.context, service: S.service });
+  }, [S.context, S.service, trackQuoteEvent]);
   useEffect(() => {
     if (S.step === 3 && step3StartTsRef.current === null) {
       step3StartTsRef.current = Date.now();
@@ -578,6 +586,18 @@ function ServicesPageContent() {
       step3StartTsRef.current = null;
     }
   }, [S.step]);
+  // Continue buttons that call set('step', 3) skip goToStep — log Step 3 from the step value itself.
+  useEffect(() => {
+    if (S.step === 3) {
+      if (!step3LoggedRef.current) {
+        step3LoggedRef.current = true;
+        trackQuoteEvent('quote_step_3', { service: S.service, scope: S.scope });
+        trackFunnelStepComplete(2, S.service ?? undefined);
+      }
+    } else {
+      step3LoggedRef.current = false;
+    }
+  }, [S.step, S.service, S.scope, trackQuoteEvent]);
 
   // --- Funnel instrumentation refs (no state — never cause re-renders) ---
   // Timestamp of when the active scope card was last opened.
@@ -665,9 +685,12 @@ function ServicesPageContent() {
   const contactCompleteFiredRef = useRef(false);
   useEffect(() => {
     if (S.step !== 3) { contactCompleteFiredRef.current = false; return; }
+    const emailOk = SERVICES_REFRESH
+      ? (!S.email?.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email))
+      : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email || '');
     const contactValid =
       S.fullName?.trim().length >= 2 &&
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email || '') &&
+      emailOk &&
       S.phone.replace(/\D+/g, '').length >= 10;
     if (contactValid && !contactCompleteFiredRef.current) {
       contactCompleteFiredRef.current = true;
@@ -680,6 +703,7 @@ function ServicesPageContent() {
     if (S.step !== 3) return;
     const onVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
+        if (quoteSubmittedRef.current) return;
         const missing: string[] = [];
         if (!S.fullName?.trim()) missing.push('name');
         if (!S.email?.trim()) missing.push('email');
@@ -914,6 +938,13 @@ function ServicesPageContent() {
     trackFunnelStart(S.context);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // First real tap/click — separates page loads (quote_start) from engaged quote starts.
+  useEffect(() => {
+    const onFirstPointer = () => markQuoteInteracted();
+    window.addEventListener('pointerdown', onFirstPointer, { once: true, capture: true });
+    return () => window.removeEventListener('pointerdown', onFirstPointer, { capture: true });
+  }, [markQuoteInteracted]);
 
   // Session tracking: mark that the user is actively mid-wizard once they pass step 1.
   // The flag lives in sessionStorage (per-tab, cleared on tab close).
@@ -1283,11 +1314,6 @@ function ServicesPageContent() {
       trackFunnelStepComplete(1, S.service ?? undefined);
     }
 
-    if (n === 3) {
-      trackQuoteEvent('quote_step_3', { service: S.service, scope: S.scope });
-      trackFunnelStepComplete(2, S.service ?? undefined);
-    }
-
     set('step', n);
   };
 
@@ -1300,8 +1326,9 @@ function ServicesPageContent() {
   }, [S.step]);
 
   const selectService = (svc: ServiceType) => {
-    trackQuoteEvent('service_selected', { service: svc, context: S.context });
-    trackFunnelEvent('service_selected', { service: svc, context: S.context });
+    markQuoteInteracted();
+    trackQuoteEvent('service_selected', { service: svc, context: S.context, trigger: 'tap' });
+    trackFunnelEvent('service_selected', { service: svc, context: S.context, trigger: 'tap' });
     const defaultScope =
       svc === 'dump' ? 'dump_runs' :
       svc === 'windows' ? 'windows_full' :
@@ -2042,9 +2069,13 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           (job.polygon_geojson ?? []).some((z: unknown[]) => z.length >= 3)
       );
     const nameBad = !S.fullName?.trim() || S.fullName.trim().length < 2;
-    const emailBad = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email || '');
+    const emailValue = (S.email || '').trim();
+    const emailBad = SERVICES_REFRESH
+      ? (emailValue.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue))
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email || '');
     const phoneBad = normalisedPhone.length < 10;
-    const addressBad = !yardHasAllPolygons && !S.address.trim();
+    const addressRequired = !SERVICES_REFRESH || isNdisContext;
+    const addressBad = addressRequired && !yardHasAllPolygons && !S.address.trim();
     const ndisBad = isNdisContext && !S.ndisManagementType;
     const ndisEmailBad = isNdisContext && !hasValidNdisForwardEmail;
     if (!(nameBad || emailBad || phoneBad || addressBad || ndisBad || ndisEmailBad)) return true;
@@ -2083,20 +2114,25 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
         (job: { polygon_geojson?: unknown[][] }) =>
           (job.polygon_geojson ?? []).some((z: unknown[]) => z.length >= 3)
       );
+    const emailValue = (S.email || '').trim();
+    const emailOk = SERVICES_REFRESH
+      ? (!emailValue || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue))
+      : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email || '');
+    const addressRequired = (!SERVICES_REFRESH || isNdisContext) && !yardHasAllPolygons;
     const okInputs =
       S.fullName?.trim().length >= 2 &&
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email || '') &&
+      emailOk &&
       normalisedPhone.length >= 10 &&
-      (yardHasAllPolygons || S.address.trim().length > 0) &&
+      (!addressRequired || S.address.trim().length > 0) &&
       (!isNdisContext || !!S.ndisManagementType) &&
       hasValidNdisForwardEmail;
 
     if (!okInputs) {
       const missingFields = [
         (!S.fullName?.trim() || S.fullName.trim().length < 2) && 'name',
-        !(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email || '')) && 'email',
+        !emailOk && 'email',
         normalisedPhone.length < 10 && 'phone',
-        (!yardHasAllPolygons && !S.address.trim()) && 'address',
+        (addressRequired && !S.address.trim()) && 'address',
         (isNdisContext && !S.ndisManagementType) && 'ndis_management',
         (isNdisContext && !hasValidNdisForwardEmail) && 'ndis_forward_email',
       ].filter(Boolean).join(',');
@@ -2104,15 +2140,17 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
       toast.error(
         isNdisContext
           ? 'Please complete your details, service address, and NDIS routing fields.'
+          : SERVICES_REFRESH
+          ? 'Please add your name and mobile number.'
           : yardHasAllPolygons
           ? 'Please complete your name, email, and phone number.'
           : 'Please complete your details and confirm your service address.'
       );
       const firstInvalid =
         (!S.fullName?.trim() || S.fullName.trim().length < 2) ? 's3-fullname'
-        : !(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email || '')) ? 's3-email'
+        : !emailOk ? 's3-email'
         : normalisedPhone.length < 10 ? 's3-phone'
-        : (!yardHasAllPolygons && !S.address.trim()) ? 's3-service-address'
+        : (addressRequired && !S.address.trim()) ? 's3-service-address'
         : isNdisContext && !S.ndisManagementType ? 's3-ndis-routing'
         : isNdisContext && !hasValidNdisForwardEmail ? 's3-ndis-forward-email'
         : null;
@@ -2158,8 +2196,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
         signal: submitAbortRef.current.signal,
         body: JSON.stringify({
           customer_name: S.fullName.trim(),
-          customer_email: S.email.trim(),
-          customer_phone: S.phone.trim(),
+          customer_email: S.email.trim() || null,
+          customer_phone: S.phone.trim() || null,
           service_type: S.service,
           context: S.context,
           scope: S.scope,
@@ -2183,7 +2221,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           ...(quoteLeadId ? { lead_id: quoteLeadId, lead_src: quoteLeadSource } : {}),
           submitted_total: effectiveTotal,
           total: effectiveTotal,
-          service_address: S.address.trim(),
+          service_address: S.address.trim() || null,
           ndis_management_type: isNdisContext ? S.ndisManagementType : null,
           ndis_forward_contact: isNdisContext ? (S.ndisForwardContactName.trim() || null) : null,
           ndis_forward_email: isNdisContext ? (ndisForwardEmail || null) : null,
@@ -2270,9 +2308,10 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           context: S.context,
           quote_submitted: true,
         });
+        quoteSubmittedRef.current = true;
 
         if (isGuest) {
-          setGuestSubmitSuccess({ quoteId: quote.id, email: S.email.trim() });
+          setGuestSubmitSuccess({ quoteId: quote.id, email: S.email.trim(), phone: S.phone.trim() });
           setIsCheckoutLoading(false);
           return;
         }
@@ -2424,7 +2463,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           className={cls(
             'relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8 overflow-x-clip',
             compactYardTop ? 'pt-0 pb-10' : SERVICES_REFRESH ? 'pt-4 pb-10 md:pt-8' : 'py-10',
-            SERVICES_REFRESH && S.step >= 2 ? 'pb-10' : (!yardActive && S.step >= 2 ? 'pb-[12rem]' : '')
+            SERVICES_REFRESH && S.step === 3 ? 'pb-36' : SERVICES_REFRESH && S.step >= 2 ? 'pb-10' : (!yardActive && S.step >= 2 ? 'pb-[12rem]' : '')
           )}
         >
           <div className="relative">
@@ -2444,12 +2483,22 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             <div className={SERVICES_REFRESH ? 'space-y-4 md:space-y-6' : 'space-y-8'}>
             <section className={cls(SERVICES_REFRESH ? 'mb-0' : 'mb-12', S.service === 'yard' && !SERVICES_REFRESH && 'hidden', SERVICES_REFRESH && S.step === 3 && 'hidden')}>
               <div>
+                  {/* Refresh step 2 skips the picker, so keep the intro compact and the first card on screen. */}
+                  {!(SERVICES_REFRESH && S.step === 2) && (
+                    <>
                   <h1 className={PREMIUM_UI ? "text-[34px] md:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-slate-900" : "text-4xl md:text-5xl font-semibold tracking-tight text-slate-900"}>What can we help with today?</h1>
                   <p className={PREMIUM_UI ? "mt-3 text-slate-500 text-[17px] tracking-[-0.01em]" : "mt-2 text-slate-500 text-base"}>Choose a service and we&apos;ll build a clear quote with you.</p>
+                    </>
+                  )}
                   {SERVICES_REFRESH && S.step === 1 && (
                     <ServicesTrustStrip items={['Local to Logan & South Brisbane', 'Free quote in about 2 minutes']} />
                   )}
-                  {SERVICES_REFRESH && S.step < 3 && S.context !== 'ndis' && (
+                  {SERVICES_REFRESH && S.step === 2 && (
+                    <p className="text-[12px] font-medium text-slate-500" data-testid="refresh-trust-line">
+                      Local Logan &amp; South Brisbane crew · No payment now
+                    </p>
+                  )}
+                  {SERVICES_REFRESH && S.step === 1 && S.context !== 'ndis' && (
                     <p className="mt-3 text-[14px]">
                       <Link
                         href="/services/windows"
@@ -4595,10 +4644,11 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
         if (activeFlatIdx < 0) activeFlatIdx = Math.max(0, flatCards.findIndex((c) => c.service === S.service));
         const activeFlat = flatCards[activeFlatIdx];
 
-        const switchToFlatCard = (c: FlatCard) => {
+        const switchToFlatCard = (c: FlatCard, trigger: 'swipe' | 'tap' = 'tap') => {
+          markQuoteInteracted();
           if (c.service !== S.service) {
-            trackQuoteEvent('service_selected', { service: c.service, context: S.context });
-            trackFunnelEvent('service_selected', { service: c.service, context: S.context });
+            trackQuoteEvent('service_selected', { service: c.service, context: S.context, trigger });
+            trackFunnelEvent('service_selected', { service: c.service, context: S.context, trigger });
           }
           if (c.service === 'cleaning' && S.context === 'commercial' && commercialNichesV4.includes(c.scope as CommercialCleaningType)) {
             dispatch({ type: 'merge', value: { service: c.service, scope: 'general', commercialCleaningType: c.scope, step: 2 } });
@@ -4620,7 +4670,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             if (isCurrent || c.panel) {
               const panelNode = c.panel === 'yard' ? yardSimplePanel : ndisStep2PanelFor(c.service as 'cleaning' | 'yard');
               return (
-                <CarouselTapTarget className="h-full" enabled={!isCurrent} onTap={() => switchToFlatCard(c)}>
+                <CarouselTapTarget className="h-full" enabled={!isCurrent} onTap={() => switchToFlatCard(c, 'tap')}>
                   {panelNode}
                 </CarouselTapTarget>
               );
@@ -4628,7 +4678,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             return (
               <ServiceSlidePreview
                 item={{ key: c.service, label: c.label, icon: carouselServices.find((x) => x.key === c.service)?.icon }}
-                onOpen={() => switchToFlatCard(c)}
+                onOpen={() => switchToFlatCard(c, 'tap')}
               />
             );
           }
@@ -4669,7 +4719,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             set('step', 3);
           };
           return (
-            <CarouselTapTarget enabled={!isCurrent} onTap={() => switchToFlatCard(c)}>
+            <CarouselTapTarget enabled={!isCurrent} onTap={() => switchToFlatCard(c, 'tap')}>
               <ScopeCard
                 S={cardS}
                 sc={sc}
@@ -4819,9 +4869,9 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               ariaLabel="Services"
               naturalHeight
               alignKey={activeFlat ? activeFlat.id : undefined}
-              onSettle={(key) => {
+              onSettle={(key, _idx, trigger) => {
                 const c = flatCards.find((x) => x.id === key);
-                if (c && activeFlat && c.id !== activeFlat.id) switchToFlatCard(c);
+                if (c && activeFlat && c.id !== activeFlat.id) switchToFlatCard(c, trigger);
               }}
               slideClassName="w-[88%] sm:w-[70%] md:w-[62%] lg:w-[58%]"
               slides={flatCards.map((c) => ({
@@ -5014,14 +5064,14 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     )}
                   </div>
                   <div className={SERVICES_REFRESH ? "order-3" : ""}>
-                    <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="s3-email">Email <span className="text-red-500">*</span></label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="s3-email">Email {SERVICES_REFRESH ? <span className="font-normal text-slate-400">(optional)</span> : <span className="text-red-500">*</span>}</label>
                     <input
                       id="s3-email"
                       type="email"
                       autoComplete="email"
                       className={cls(
                         "w-full rounded-xl border bg-white/80 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--accent)]/40 focus:border-[color:var(--accent)]",
-                        (SERVICES_REFRESH ? s3SubmitAttempted : fieldTouched.email) && (!authedUser || profileHydrated) && !S.email.trim() ? "border-red-400" : "border-black/10"
+                        (SERVICES_REFRESH ? s3SubmitAttempted && S.email.trim().length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email) : fieldTouched.email && (!authedUser || profileHydrated) && !S.email.trim()) ? "border-red-400" : "border-black/10"
                       )}
                       placeholder="jane@example.com"
                       value={S.email}
@@ -5031,10 +5081,13 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                         set('email', (e.target.value || '').trim().toLowerCase());
                       }}
                       aria-label="Email"
-                      required
-                      aria-required="true"
+                      required={!SERVICES_REFRESH}
+                      aria-required={!SERVICES_REFRESH}
                     />
-                    {(SERVICES_REFRESH ? s3SubmitAttempted : fieldTouched.email) && (!authedUser || profileHydrated) && !S.email.trim() && (
+                    {SERVICES_REFRESH && (
+                      <div className="text-[11px] text-slate-400 mt-1">Optional — we can confirm details by text</div>
+                    )}
+                    {!SERVICES_REFRESH && fieldTouched.email && (!authedUser || profileHydrated) && !S.email.trim() && (
                       <div className="text-[11px] text-red-600 mt-1">Email is required.</div>
                     )}
                     {S.email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.email) && (
@@ -5047,7 +5100,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     )}
                   </div>
                   <div className={SERVICES_REFRESH ? "order-2" : "sm:col-span-2"}>
-                    <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="s3-phone">Phone <span className="text-red-500">*</span></label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="s3-phone">{SERVICES_REFRESH ? 'Mobile phone' : 'Phone'} <span className="text-red-500">*</span></label>
                     <input
                       id="s3-phone"
                       type="tel"
@@ -5243,6 +5296,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                         setMany({ address: '', region: '' });
                       }}
                       compact={SERVICES_REFRESH}
+                      optionalHint={SERVICES_REFRESH && !isNdisContext ? 'Optional — we can confirm your address by text' : undefined}
                     />
                   )}
                   {renderMmmStatus()}
@@ -5452,7 +5506,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   <div className="py-4 text-center space-y-1.5" data-testid="simple-step3-success">
                     <p className="text-[15px] font-semibold text-slate-800">✓ Quote submitted</p>
                     <p className="text-[12px] text-slate-400 leading-snug">
-                      We&apos;ll be in touch at <span className="text-slate-600">{guestSubmitSuccess.email}</span>
+                      We&apos;ll text you at <span className="text-slate-600">{guestSubmitSuccess.phone || guestSubmitSuccess.email}</span>
                     </p>
                     <button
                       className="text-[11.5px] text-slate-400 hover:text-slate-600 transition-colors"
@@ -5769,7 +5823,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   <div className="mt-4 py-3 text-center space-y-1.5">
                     <p className="text-[13.5px] font-semibold text-slate-800">✓ Quote submitted</p>
                     <p className="text-[12px] text-slate-400 leading-snug">
-                      We&apos;ll be in touch at <span className="text-slate-600">{guestSubmitSuccess.email}</span>
+                      We&apos;ll be in touch at <span className="text-slate-600">{guestSubmitSuccess.email || guestSubmitSuccess.phone}</span>
                     </p>
                     <button
                       className="text-[11.5px] text-slate-400 hover:text-slate-600 transition-colors"
@@ -5911,7 +5965,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 )}
 
 {/* ── Sticky quote-summary bar — STEP 3 (mobile-only: sidebar covers desktop) ── */}
-{/* v11 (SERVICES_REFRESH): hidden on Step 3 so it never covers fields or competes with "Request quote". */}
+{/* Legacy Step 3 sticky summary. Refresh path uses its own submit bar below. */}
 {S.step === 3 && !SERVICES_REFRESH && (
   <div
     className="lg:hidden fixed left-0 right-0 pointer-events-none z-40"
@@ -5957,6 +6011,31 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
         </div>
       </div>
     </div>
+  </div>
+)}
+
+{/* Refresh Step 3: keep Request quote reachable on mobile without hunting below the fold. */}
+{SERVICES_REFRESH && S.step === 3 && !guestSubmitSuccess && (
+  <div
+    className="md:hidden fixed left-0 right-0 z-40 border-t border-black/5 bg-white/95 px-4 pt-2.5 backdrop-blur"
+    style={{ bottom: 0, paddingBottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}
+    data-testid="refresh-step3-sticky-cta"
+  >
+    <p className="mb-1.5 text-center text-[11px] text-slate-500">
+      Local Logan &amp; South Brisbane crew • No payment now • We&apos;ll text you to confirm
+    </p>
+    <button
+      type="button"
+      className="flex h-12 w-full items-center justify-center rounded-2xl text-[16px] font-semibold text-white shadow-[0_8px_22px_rgba(20,83,45,0.22)]"
+      style={{ background: 'var(--accent, #047857)' }}
+      onClick={() => {
+        const btn = document.getElementById('step3-submit-btn');
+        btn?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        btn?.click();
+      }}
+    >
+      {priceLabel && priceLabel !== 'Custom quote' ? `Request quote — ${priceLabel}` : 'Request quote'}
+    </button>
   </div>
 )}
 
