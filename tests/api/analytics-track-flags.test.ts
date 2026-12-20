@@ -218,4 +218,33 @@ describe('/api/analytics/quote-funnel services_landed', () => {
     expect((await POST(funnelReq('services_landed') as any)).status).toBe(200);
     expect(calls[0]).toMatchObject({ table: 'quote_funnel_events', op: 'insert', payload: { session_id: 'f1', event_name: 'services_landed' } });
   });
+
+  it('stores analytics_session_id and swipe/tap trigger when the columns exist', async () => {
+    const { client, calls } = fakeSupabase();
+    createServiceClientSafe.mockReturnValue(client);
+    const { POST } = await loadFunnel(false);
+    const req = new Request('https://budsatwork.com/api/analytics/quote-funnel', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'user-agent': IPHONE_IG },
+      body: JSON.stringify({
+        session_id: 'funnel-1',
+        event_name: 'service_selected',
+        service: 'windows',
+        analytics_session_id: 'analytics-1',
+        trigger: 'swipe',
+      }),
+    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect((await POST(req as any)).status).toBe(200);
+    expect(calls[0]).toMatchObject({
+      table: 'quote_funnel_events',
+      op: 'insert',
+      payload: {
+        session_id: 'funnel-1',
+        event_name: 'service_selected',
+        analytics_session_id: 'analytics-1',
+        trigger: 'swipe',
+      },
+    });
+  });
 });

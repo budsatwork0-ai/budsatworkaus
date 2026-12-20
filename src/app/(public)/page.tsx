@@ -42,7 +42,7 @@ export default function Page() {
       ? REFRESH_VIDEO_DESCRIPTION
       : 'Buds At Work is a local crew in Logan & South Brisbane handling home cleaning, window cleaning, yard care, dump runs, and car detailing.',
     thumbnailUrl: 'https://budsatwork.com/images/hero-thumbnail.jpg',
-    uploadDate: '2024-01-01',
+    uploadDate: '2024-01-01T00:00:00+10:00',
     contentUrl: 'https://budsatwork.com/videos/hero.mp4',
     publisher: {
       '@type': 'Organization',

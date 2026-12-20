@@ -65,7 +65,7 @@ describe('CardCarousel swipe', () => {
     track.scrollLeft = 320;
     fireEvent.scroll(track);
     act(() => { vi.advanceTimersByTime(200); });
-    expect(onSettle).toHaveBeenCalledWith('b', 1);
+    expect(onSettle).toHaveBeenCalledWith('b', 1, 'swipe');
 
     rerender(<CardCarousel ariaLabel="Services" alignKey="b" onSettle={onSettle} slides={slides()} />);
     act(() => { vi.runAllTimers(); });
@@ -108,7 +108,7 @@ describe('CardCarousel swipe', () => {
 
     fireEvent.pointerUp(window, { pointerId: 1, clientX: 10, clientY: 20 });
     act(() => { vi.advanceTimersByTime(200); });
-    expect(onSettle).toHaveBeenCalledWith('b', 1);
+    expect(onSettle).toHaveBeenCalledWith('b', 1, 'swipe');
   });
 });
 

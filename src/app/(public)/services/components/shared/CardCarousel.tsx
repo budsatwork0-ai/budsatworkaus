@@ -33,7 +33,7 @@ type Props = {
   /** Show round arrow buttons above the row on md+ screens. */
   showArrows?: boolean;
   /** Called when the row settles on a slide (used to switch service from a preview slide). */
-  onSettle?: (key: string, index: number) => void;
+  onSettle?: (key: string, index: number, trigger: 'swipe' | 'tap') => void;
   /** Scroll so the start of this slide lines up (used to re-show the card row after a service switch). */
   alignKey?: string;
   /** Negative horizontal margin classes so the row can bleed to the screen edge. */
@@ -118,6 +118,8 @@ export function CardCarousel({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointerDown = useRef(false);
+  /** True when the next settle comes from a tap, dot, arrow, or programmatic align. */
+  const programmaticNav = useRef(false);
   /** Slide the user just snapped to. The align effect must not scrollTo it. */
   const settledKey = useRef<string | null>(null);
   const slidesRef = useRef(slides);
@@ -144,6 +146,7 @@ export function CardCarousel({
       return;
     }
     settledKey.current = null;
+    programmaticNav.current = true;
     track.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' });
   };
   const scrollToIndexRef = useRef(scrollToIndex);
@@ -171,7 +174,9 @@ export function CardCarousel({
     const key = slidesRef.current[idx]?.key;
     if (!key) return;
     settledKey.current = key;
-    onSettleRef.current?.(key, idx);
+    const trigger = programmaticNav.current ? 'tap' : 'swipe';
+    programmaticNav.current = false;
+    onSettleRef.current?.(key, idx, trigger);
   };
 
   const scheduleSettle = () => {

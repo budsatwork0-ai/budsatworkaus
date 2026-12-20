@@ -10,11 +10,13 @@ type Props = {
   onClear: () => void;
   /** v11 SERVICES_REFRESH Step 3: render one plain input with a "Service address" label (no nested box). */
   compact?: boolean;
+  /** Refresh Step 3: address is optional; show a short helper under the label. */
+  optionalHint?: string;
 };
 
 type ConfirmationSource = 'none' | 'google' | 'manual' | 'saved';
 
-export function ServiceAddressInput({ address, onAddressChange, onClear, compact = false }: Props) {
+export function ServiceAddressInput({ address, onAddressChange, onClear, compact = false, optionalHint }: Props) {
   const inputId = React.useId();
   const inputRef = React.useRef<HTMLInputElement | null>(null);
   const autocompleteRef = React.useRef<google.maps.places.Autocomplete | null>(null);
@@ -199,7 +201,8 @@ export function ServiceAddressInput({ address, onAddressChange, onClear, compact
     const verified = confirmationSource === 'google';
     return (
       <div aria-live="polite">
-        <div className="block text-xs font-medium text-slate-600 mb-1">Service address</div>
+        <div className="block text-xs font-medium text-slate-600 mb-1">Service address{optionalHint ? ' (optional)' : ''}</div>
+        {optionalHint ? <p className="mb-1 text-[11px] text-slate-400">{optionalHint}</p> : null}
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 px-3 py-2.5">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
             <path d="M20 6L9 17l-5-5" />
@@ -271,8 +274,9 @@ export function ServiceAddressInput({ address, onAddressChange, onClear, compact
     return (
       <div>
         <label htmlFor={inputId} className="block text-xs font-medium text-slate-600 mb-1">
-          Service address
+          Service address{optionalHint ? ' (optional)' : ''}
         </label>
+        {optionalHint ? <p className="mb-1 text-[11px] text-slate-400">{optionalHint}</p> : null}
         <div className="relative">
           <input
             id={inputId}

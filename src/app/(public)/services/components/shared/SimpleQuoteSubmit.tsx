@@ -15,6 +15,8 @@ interface Props {
   onBack: () => void;
   /** v12: required-field check run synchronously on tap, before any Turnstile wait. */
   validate?: () => boolean;
+  /** Lets the mobile sticky CTA mirror the in-flow Sending… state. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
@@ -32,7 +34,7 @@ const WAIT_FOR_TOKEN_MS = 12_000;
  * for it (brief "Sending…") and then submits with the token, so the server check
  * in /api/quotes is unchanged.
  */
-export function SimpleQuoteSubmit({ priceLabel, authed, loading, onGuestSubmit, onAuthedSubmit, onBack, validate }: Props) {
+export function SimpleQuoteSubmit({ priceLabel, authed, loading, onGuestSubmit, onAuthedSubmit, onBack, validate, onBusyChange }: Props) {
   const [token, setToken] = useState('');
   const [pending, setPending] = useState(false);
   const [needsInteraction, setNeedsInteraction] = useState(false);
@@ -114,6 +116,10 @@ export function SimpleQuoteSubmit({ priceLabel, authed, loading, onGuestSubmit, 
   const busy = loading || pending;
   const label = priceLabel && priceLabel !== 'Custom quote' ? `Request quote — ${priceLabel}` : 'Request quote';
 
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
+
   return (
     <div className="space-y-2.5" data-testid="simple-step3-submit">
       {/* Turnstile — interaction-only: invisible unless Cloudflare asks the visitor to interact. */}
@@ -164,7 +170,7 @@ export function SimpleQuoteSubmit({ priceLabel, authed, loading, onGuestSubmit, 
         onClick={handleClick}
         disabled={loading}
         aria-busy={busy}
-        className="w-full h-[52px] rounded-2xl text-[16px] font-semibold text-white flex items-center justify-center gap-2 shadow-[0_8px_22px_rgba(20,83,45,0.22)] transition-all hover:opacity-95 active:scale-[0.99] disabled:opacity-60 bg-emerald-700"
+        className="hidden w-full h-[52px] rounded-2xl text-[16px] font-semibold text-white md:flex items-center justify-center gap-2 shadow-[0_8px_22px_rgba(20,83,45,0.22)] transition-all hover:opacity-95 active:scale-[0.99] disabled:opacity-60 bg-emerald-700"
         style={{ background: 'var(--accent, #047857)' }}
       >
         {busy ? (
@@ -183,8 +189,8 @@ export function SimpleQuoteSubmit({ priceLabel, authed, loading, onGuestSubmit, 
         <p role="alert" className="text-center text-[12px] text-amber-700">{message}</p>
       )}
 
-      <p className="text-center text-[12px] text-slate-500">
-        No payment now — we&apos;ll confirm your time within 2 hours.
+      <p className="hidden text-center text-[12px] text-slate-500 md:block">
+        Local Logan &amp; South Brisbane crew • No payment now • We&apos;ll text you to confirm
       </p>
       <p className="text-center text-[10.5px] leading-relaxed text-slate-400">
         By requesting a quote you agree to our{' '}

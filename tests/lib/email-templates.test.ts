@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatEmailName, quoteFinalizedEmail } from '@/lib/email/templates';
+import { adminNewQuoteEmail, formatEmailName, quoteFinalizedEmail } from '@/lib/email/templates';
 
 describe('email templates', () => {
   it('capitalizes first and last names for email greetings', () => {
@@ -19,5 +19,22 @@ describe('email templates', () => {
 
     expect(email.html).toContain('Your quote is ready, Jackson Taylor!');
     expect(email.html).not.toContain('jackson taylor');
+  });
+
+  it('omits blank email and address from the admin new-quote email', () => {
+    const email = adminNewQuoteEmail({
+      customerName: 'Sarah Thompson',
+      customerEmail: null,
+      customerPhone: '0412 345 678',
+      serviceLabel: 'Home/Commercial Cleaning',
+      total: 220,
+      quoteId: '80a3f7a6-e27f-4ced-8f7e-0e7615729387',
+      serviceAddress: null,
+      dashboardUrl: 'https://budsatwork.com/dashboard/quotes',
+    });
+
+    expect(email.html).toContain('0412 345 678');
+    expect(email.html).not.toContain('undefined');
+    expect(email.html).not.toContain('null');
   });
 });
