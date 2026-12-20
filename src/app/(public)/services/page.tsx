@@ -596,6 +596,7 @@ function ServicesPageContent() {
       }
     } else {
       step3LoggedRef.current = false;
+      quoteSubmittedRef.current = false;
     }
   }, [S.step, S.service, S.scope, trackQuoteEvent]);
 
@@ -728,6 +729,7 @@ function ServicesPageContent() {
   // v11 (SERVICES_REFRESH): compact top summary "Details" toggle + whether Request quote was tapped.
   const [s3SummaryOpen, setS3SummaryOpen] = useState(false);
   const [s3SubmitAttempted, setS3SubmitAttempted] = useState(false);
+  const [s3SubmitBusy, setS3SubmitBusy] = useState(false);
   // v12 (SERVICES_REFRESH): slide-up "Edit" drawer on Step 3, so editing never leaves checkout.
   const [s3EditOpen, setS3EditOpen] = useState(false);
   useEffect(() => {
@@ -5510,7 +5512,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     </p>
                     <button
                       className="text-[11.5px] text-slate-400 hover:text-slate-600 transition-colors"
-                      onClick={() => { dispatch({ type: 'reset' }); setGuestSubmitSuccess(null); }}
+                      onClick={() => { quoteSubmittedRef.current = false; dispatch({ type: 'reset' }); setGuestSubmitSuccess(null); }}
                     >
                       Start another quote
                     </button>
@@ -5521,6 +5523,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     authed={!!authedUser}
                     loading={isCheckoutLoading}
                     validate={validateStep3BeforeSubmit}
+                    onBusyChange={setS3SubmitBusy}
                     onGuestSubmit={(token, meta) => void handleSubmitQuote(true, token, meta)}
                     onAuthedSubmit={() => void handleSubmitQuote(false)}
                     onBack={() => goToStep(2)}
@@ -5827,7 +5830,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     </p>
                     <button
                       className="text-[11.5px] text-slate-400 hover:text-slate-600 transition-colors"
-                      onClick={() => { dispatch({ type: 'reset' }); setGuestSubmitSuccess(null); }}
+                      onClick={() => { quoteSubmittedRef.current = false; dispatch({ type: 'reset' }); setGuestSubmitSuccess(null); }}
                     >
                       Start another quote
                     </button>
@@ -6026,7 +6029,9 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
     </p>
     <button
       type="button"
-      className="flex h-12 w-full items-center justify-center rounded-2xl text-[16px] font-semibold text-white shadow-[0_8px_22px_rgba(20,83,45,0.22)]"
+      disabled={s3SubmitBusy}
+      aria-busy={s3SubmitBusy}
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-semibold text-white shadow-[0_8px_22px_rgba(20,83,45,0.22)] disabled:opacity-60"
       style={{ background: 'var(--accent, #047857)' }}
       onClick={() => {
         const btn = document.getElementById('step3-submit-btn');
@@ -6034,7 +6039,16 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
         btn?.click();
       }}
     >
-      {priceLabel && priceLabel !== 'Custom quote' ? `Request quote — ${priceLabel}` : 'Request quote'}
+      {s3SubmitBusy ? (
+        <>
+          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" stroke="white" strokeWidth="3" fill="none" strokeDasharray="31.4 31.4" />
+          </svg>
+          Sending…
+        </>
+      ) : (
+        priceLabel && priceLabel !== 'Custom quote' ? `Request quote — ${priceLabel}` : 'Request quote'
+      )}
     </button>
   </div>
 )}

@@ -15,6 +15,8 @@ interface Props {
   onBack: () => void;
   /** v12: required-field check run synchronously on tap, before any Turnstile wait. */
   validate?: () => boolean;
+  /** Lets the mobile sticky CTA mirror the in-flow Sending… state. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
@@ -32,7 +34,7 @@ const WAIT_FOR_TOKEN_MS = 12_000;
  * for it (brief "Sending…") and then submits with the token, so the server check
  * in /api/quotes is unchanged.
  */
-export function SimpleQuoteSubmit({ priceLabel, authed, loading, onGuestSubmit, onAuthedSubmit, onBack, validate }: Props) {
+export function SimpleQuoteSubmit({ priceLabel, authed, loading, onGuestSubmit, onAuthedSubmit, onBack, validate, onBusyChange }: Props) {
   const [token, setToken] = useState('');
   const [pending, setPending] = useState(false);
   const [needsInteraction, setNeedsInteraction] = useState(false);
@@ -113,6 +115,10 @@ export function SimpleQuoteSubmit({ priceLabel, authed, loading, onGuestSubmit, 
 
   const busy = loading || pending;
   const label = priceLabel && priceLabel !== 'Custom quote' ? `Request quote — ${priceLabel}` : 'Request quote';
+
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
 
   return (
     <div className="space-y-2.5" data-testid="simple-step3-submit">
