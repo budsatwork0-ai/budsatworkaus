@@ -13,18 +13,21 @@ import { PublicLeafCursorFollower } from '@/components/PublicLeafCursorFollower'
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      className="min-h-screen overflow-x-clip"
-      style={{ background: brand.bg, color: brand.text }}
-    >
-      <Header />
-      <main data-public-cursor-root className="px-4 md:px-8 pt-8 md:pt-10 pb-20 md:pb-10">
-        {children}
-      </main>
-      <Footer />
-      <CookieBanner />
-      <FeedbackWidget />
+    <>
+      <div
+        className="min-h-screen overflow-x-clip"
+        style={{ background: brand.bg, color: brand.text }}
+      >
+        <Header />
+        <main data-public-cursor-root className="px-4 md:px-8 pt-8 md:pt-10 pb-20 md:pb-10">
+          {children}
+        </main>
+        <Footer />
+        <CookieBanner />
+        <FeedbackWidget />
+      </div>
+      {/* Keep the leaf cursor outside overflow clipping so it stays fully visible at the screen edge. */}
       <PublicLeafCursorFollower />
-    </div>
+    </>
   );
 }

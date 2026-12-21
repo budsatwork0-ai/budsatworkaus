@@ -5,7 +5,6 @@ import { SCShell, SCSegment, SCStepper, SCCycle, SCMore, SCFooter } from './comp
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Toaster, toast } from 'sonner';
 import { sendGAEvent } from '@next/third-parties/google';
@@ -106,6 +105,7 @@ import { useRouteResult } from './lib/hooks/useRouteResult';
 // Extracted modules - Shared UI Components
 import { Tile, glassCard, CommSqmSlider, NumberStepper } from './components/shared/UIComponents';
 import { SERVICES_REFRESH, RefreshServiceTile, ServicesTrustStrip, RefreshStepper, REFRESH_FALLBACK_DETAIL } from './components/shared/ServicesRefresh';
+import { ServiceGuidesSection } from './components/shared/ServiceGuidesSection';
 /** v7 (SERVICES_REFRESH, Home): standalone cards removed as unprofitable. Bin cleaning is a Yard Care extra instead. */
 const REFRESH_CUT_HOME_CARDS = ['dump:dump_runs', 'dump:dump_delivery', 'dump:dump_transport', 'dump:bin_cleans', 'laundry_sneakers:laundry', 'laundry_sneakers:sneaker_care'];
 const REFRESH_WHEELIE_BIN_PRICE = 25;
@@ -2498,26 +2498,6 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   {SERVICES_REFRESH && S.step === 2 && (
                     <p className="text-[12px] font-medium text-slate-500" data-testid="refresh-trust-line">
                       Local Logan &amp; South Brisbane crew · No payment now
-                    </p>
-                  )}
-                  {SERVICES_REFRESH && S.step < 3 && S.context !== 'ndis' && (
-                    <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[14px]">
-                      {[
-                        { href: '/services/windows', label: 'Window Cleaning', track: 'services_window_learn_more' },
-                        { href: '/services/cleaning', label: 'House Cleaning', track: 'services_cleaning_learn_more' },
-                        { href: '/services/yard', label: 'Yard Care', track: 'services_yard_learn_more' },
-                        { href: '/services/auto', label: 'Car Detailing', track: 'services_auto_learn_more' },
-                      ].map((item) => (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          data-track={item.track}
-                          className="font-medium underline-offset-2 hover:underline"
-                          style={{ color: 'var(--accent)' }}
-                        >
-                          Learn more about {item.label}
-                        </Link>
-                      ))}
                     </p>
                   )}
               </div>
@@ -5965,10 +5945,13 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 
 {/* Live orders strip — positioned further down, visible after completing the flow */}
 {!isNdisContext && (!SERVICES_REFRESH ? S.service !== 'yard' : true) && (
-  <section className={SERVICES_REFRESH ? 'mt-16 mb-16 pt-2 pb-28 sm:pb-24' : 'mt-20 mb-16'}>
+  <section className={SERVICES_REFRESH ? 'mt-16 mb-8 pt-2' : 'mt-20 mb-16'}>
     <LiveOrdersStrip />
   </section>
 )}
+
+{/* Crawlable service guides sit below the quote builder so the top of /services stays clear. */}
+{SERVICES_REFRESH && S.step < 3 && <ServiceGuidesSection />}
 
 {/* Spacer for sticky footers */}
 {(S.step === 2 || S.step === 3) && (

@@ -199,7 +199,12 @@ export function PublicLeafCursorFollower() {
 
       mainLeaf.style.opacity = String(mainOpacity);
       mainLeaf.style.filter = `brightness(${brightness})`;
-      mainLeaf.style.transform = `translate3d(${current.x - 11}px, ${current.y - 12}px, 0) rotate(${angle + 34}deg) scale(${mainScale})`;
+      const inset = 6;
+      const maxX = Math.max(inset, window.innerWidth - 24 - inset);
+      const maxY = Math.max(inset, window.innerHeight - 24 - inset);
+      const leafX = Math.min(maxX, Math.max(inset, current.x - 11));
+      const leafY = Math.min(maxY, Math.max(inset, current.y - 12));
+      mainLeaf.style.transform = `translate3d(${leafX}px, ${leafY}px, 0) rotate(${angle + 34}deg) scale(${mainScale})`;
 
       trailRef.current.forEach((leaf, index) => {
         const node = trailRefs.current[index];
