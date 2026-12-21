@@ -5,7 +5,6 @@ import { SCShell, SCSegment, SCStepper, SCCycle, SCMore, SCFooter } from './comp
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Toaster, toast } from 'sonner';
 import { sendGAEvent } from '@next/third-parties/google';
@@ -106,6 +105,12 @@ import { useRouteResult } from './lib/hooks/useRouteResult';
 // Extracted modules - Shared UI Components
 import { Tile, glassCard, CommSqmSlider, NumberStepper } from './components/shared/UIComponents';
 import { SERVICES_REFRESH, RefreshServiceTile, ServicesTrustStrip, RefreshStepper, REFRESH_FALLBACK_DETAIL } from './components/shared/ServicesRefresh';
+import { ServiceGuidesSection } from './components/shared/ServiceGuidesSection';
+import {
+  prefillEmptyContactFields,
+  readQuoteContact,
+  writeQuoteContact,
+} from './lib/quote-contact-storage';
 /** v7 (SERVICES_REFRESH, Home): standalone cards removed as unprofitable. Bin cleaning is a Yard Care extra instead. */
 const REFRESH_CUT_HOME_CARDS = ['dump:dump_runs', 'dump:dump_delivery', 'dump:dump_transport', 'dump:bin_cleans', 'laundry_sneakers:laundry', 'laundry_sneakers:sneaker_care'];
 const REFRESH_WHEELIE_BIN_PRICE = 25;
@@ -1005,6 +1010,13 @@ function ServicesPageContent() {
         if (!restoreSession) {
           try { localStorage.removeItem(STORAGE_KEY); } catch {}
         }
+        const saved = readQuoteContact();
+        const cur = wizardContactRef.current;
+        const extra = prefillEmptyContactFields(
+          { fullName: cur.fullName, phone: cur.phone, email: cur.email, address: S.address },
+          saved,
+        );
+        if (Object.keys(extra).length > 0) dispatch({ type: 'merge', value: extra });
         return;
       }
 
@@ -1017,15 +1029,25 @@ function ServicesPageContent() {
       fetch('/api/portal/profile')
         .then((r) => r.ok ? r.json() : null)
         .then((profileData) => {
+          const cur = wizardContactRef.current; // reads latest wizard values via stable ref
+          const extra: Partial<WizardState> = {};
           if (profileData?.profile) {
             const p = profileData.profile as { full_name?: string; email?: string; phone?: string };
-            const cur = wizardContactRef.current; // reads latest wizard values via stable ref
-            const extra: Partial<WizardState> = {};
             if (!cur.fullName?.trim() && p.full_name) extra.fullName = p.full_name;
             if (!cur.email?.trim() && p.email) extra.email = p.email;
             if (!cur.phone?.trim() && p.phone) extra.phone = p.phone;
-            if (Object.keys(extra).length > 0) dispatch({ type: 'merge', value: extra });
           }
+          const savedExtra = prefillEmptyContactFields(
+            {
+              fullName: extra.fullName ?? cur.fullName,
+              phone: extra.phone ?? cur.phone,
+              email: extra.email ?? cur.email,
+              address: S.address,
+            },
+            readQuoteContact(),
+          );
+          Object.assign(extra, savedExtra);
+          if (Object.keys(extra).length > 0) dispatch({ type: 'merge', value: extra });
           setProfileHydrated(true);
         })
         .catch(() => { setProfileHydrated(true); });
@@ -2311,6 +2333,12 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           quote_submitted: true,
         });
         quoteSubmittedRef.current = true;
+        writeQuoteContact({
+          name: S.fullName,
+          phone: S.phone,
+          email: S.email,
+          address: S.address,
+        });
 
         if (isGuest) {
           setGuestSubmitSuccess({ quoteId: quote.id, email: S.email.trim(), phone: S.phone.trim() });
@@ -2482,11 +2510,22 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               />
             )}
 
-            <div className={SERVICES_REFRESH ? 'space-y-4 md:space-y-6' : 'space-y-8'}>
+            <div className={SERVICES_REFRESH ? 'space-y-3 md:space-y-4' : 'space-y-8'}>
             <section className={cls(SERVICES_REFRESH ? 'mb-0' : 'mb-12', S.service === 'yard' && !SERVICES_REFRESH && 'hidden', SERVICES_REFRESH && S.step === 3 && 'hidden')}>
               <div>
                   {/* Refresh step 2 skips the picker, so keep the intro compact and the first card on screen. */}
-                  {!(SERVICES_REFRESH && S.step === 2) && (
+                  {SERVICES_REFRESH ? (
+                    S.step < 3 ? (
+                    <>
+                      <h1 className="text-[26px] font-semibold tracking-[-0.03em] leading-[1.12] text-slate-900 md:text-[32px]">
+                        Get an instant quote
+                      </h1>
+                      <p className="mt-1 text-[13px] font-medium text-slate-600 md:text-[14px]" data-testid="refresh-trust-line">
+                        Local Logan &amp; South Brisbane crew · See your price upfront, no payment today.
+                      </p>
+                    </>
+                    ) : null
+                  ) : (
                     <>
                   <h1 className={PREMIUM_UI ? "text-[34px] md:text-5xl font-semibold tracking-[-0.03em] leading-[1.08] text-slate-900" : "text-4xl md:text-5xl font-semibold tracking-tight text-slate-900"}>What can we help with today?</h1>
                   <p className={PREMIUM_UI ? "mt-3 text-slate-500 text-[17px] tracking-[-0.01em]" : "mt-2 text-slate-500 text-base"}>Choose a service and we&apos;ll build a clear quote with you.</p>
@@ -2494,31 +2533,6 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   )}
                   {SERVICES_REFRESH && S.step === 1 && (
                     <ServicesTrustStrip items={['Local to Logan & South Brisbane', 'Free quote in about 2 minutes']} />
-                  )}
-                  {SERVICES_REFRESH && S.step === 2 && (
-                    <p className="text-[12px] font-medium text-slate-500" data-testid="refresh-trust-line">
-                      Local Logan &amp; South Brisbane crew · No payment now
-                    </p>
-                  )}
-                  {SERVICES_REFRESH && S.step < 3 && S.context !== 'ndis' && (
-                    <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[14px]">
-                      {[
-                        { href: '/services/windows', label: 'Window Cleaning', track: 'services_window_learn_more' },
-                        { href: '/services/cleaning', label: 'House Cleaning', track: 'services_cleaning_learn_more' },
-                        { href: '/services/yard', label: 'Yard Care', track: 'services_yard_learn_more' },
-                        { href: '/services/auto', label: 'Car Detailing', track: 'services_auto_learn_more' },
-                      ].map((item) => (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          data-track={item.track}
-                          className="font-medium underline-offset-2 hover:underline"
-                          style={{ color: 'var(--accent)' }}
-                        >
-                          Learn more about {item.label}
-                        </Link>
-                      ))}
-                    </p>
                   )}
               </div>
               {/* Step progress indicator */}
@@ -4830,7 +4844,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
         return (
           <>
             {/* v4: the Home / Business / NDIS switch normally lives on step 1, which v4 skips. */}
-            <div className="mb-4">
+            <div className="mb-2">
               <div
                 className="flex w-full max-w-md items-center rounded-full bg-slate-100 p-1"
                 role="tablist"
@@ -4884,6 +4898,44 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 if (c && activeFlat && c.id !== activeFlat.id) switchToFlatCard(c, trigger);
               }}
               slideClassName="w-[88%] sm:w-[70%] md:w-[62%] lg:w-[58%]"
+              toolbarStart={S.context === 'home' ? (
+                <div
+                  className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  role="tablist"
+                  aria-label="Jump to a service"
+                  data-testid="home-service-jump-pills"
+                >
+                  {([
+                    { key: 'windows', label: 'Windows' },
+                    { key: 'cleaning', label: 'House Cleaning' },
+                    { key: 'yard', label: 'Yard Care' },
+                    { key: 'auto', label: 'Car Detailing' },
+                  ] as const).map((item) => {
+                    const active = S.service === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        data-testid={`jump-${item.key}`}
+                        className="shrink-0 rounded-full border px-2.5 py-1 text-[12px] font-semibold tracking-[-0.01em] transition-colors"
+                        style={
+                          active
+                            ? { background: 'var(--accent)', borderColor: 'var(--accent)', color: '#fff' }
+                            : { background: '#fff', borderColor: '#d5e8dc', color: '#334155' }
+                        }
+                        onClick={() => {
+                          const card = flatCards.find((c) => c.service === item.key);
+                          if (card && (!activeFlat || card.id !== activeFlat.id)) switchToFlatCard(card, 'tap');
+                        }}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : undefined}
               slides={flatCards.map((c) => ({
                 key: c.id,
                 label: c.label,
@@ -4921,9 +4973,9 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
       {S.step === 3 && (
   <>
     <section className="mb-28" aria-labelledby="step3-heading">
-      <h2 id="step3-heading" className="sr-only">
-        Step 3: Request your booking
-      </h2>
+      <h1 id="step3-heading" className="sr-only">
+        Request your quote
+      </h1>
 
       <div className="min-w-0 overflow-x-hidden">
         {!hasWork ? (
@@ -4931,9 +4983,13 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             Add a preset on Step 2 to see an estimate.
           </div>
         ) : (
-          <div className={SERVICES_REFRESH ? 'mx-auto w-full max-w-xl min-w-0' : 'grid lg:grid-cols-3 gap-6 min-w-0'}>
+            <div className={SERVICES_REFRESH ? 'mx-auto w-full max-w-xl min-w-0' : 'grid lg:grid-cols-3 gap-6 min-w-0'}>
             {/* MAIN: form */}
-            <div className={SERVICES_REFRESH ? 'min-w-0 space-y-3' : 'min-w-0 lg:col-span-2 space-y-4 lg:order-1'}>
+            <form
+              className={SERVICES_REFRESH ? 'min-w-0 space-y-3' : 'min-w-0 lg:col-span-2 space-y-4 lg:order-1'}
+              autoComplete="on"
+              onSubmit={(e) => e.preventDefault()}
+            >
               {/* v11 (SERVICES_REFRESH): compact 1-line summary at the top, details collapsed by default. */}
               {SERVICES_REFRESH && (
                 <div className="rounded-2xl border border-black/10 bg-white/90 shadow-[0_1px_3px_rgba(15,23,42,0.05)]" data-testid="simple-step3-summary">
@@ -5026,7 +5082,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 </p>
               </div>
 
-              {/* Contact */}
+              {/* Contact + address share one continuous card on the refresh checkout. */}
+              <div className={SERVICES_REFRESH && !isNdisContext ? '' : 'contents'}>
               <S3_Card className={SERVICES_REFRESH ? (isNdisContext ? '' : 'rounded-b-none border-b-0 !pb-0') : ''}>
                 <div className={SERVICES_REFRESH ? 'hidden' : 'flex items-center gap-2.5 mb-4'}>
                   <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-slate-900 text-white text-[10px] font-bold" aria-hidden="true">1</span>
@@ -5052,6 +5109,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="s3-fullname">Full name <span className="text-red-500">*</span></label>
                     <input
                       id="s3-fullname"
+                      name="name"
                       type="text"
                       autoComplete="name"
                       className={cls(
@@ -5077,7 +5135,9 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="s3-email">Email {SERVICES_REFRESH ? <span className="font-normal text-slate-400">(optional)</span> : <span className="text-red-500">*</span>}</label>
                     <input
                       id="s3-email"
+                      name="email"
                       type="email"
+                      inputMode="email"
                       autoComplete="email"
                       className={cls(
                         "w-full rounded-xl border bg-white/80 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--accent)]/40 focus:border-[color:var(--accent)]",
@@ -5095,7 +5155,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       aria-required={!SERVICES_REFRESH}
                     />
                     {SERVICES_REFRESH && (
-                      <div className="text-[11px] text-slate-400 mt-1">Optional — we can confirm details by text</div>
+                      <div className="text-[11px] text-slate-400 mt-1">Optional. We can confirm details by text.</div>
                     )}
                     {!SERVICES_REFRESH && fieldTouched.email && (!authedUser || profileHydrated) && !S.email.trim() && (
                       <div className="text-[11px] text-red-600 mt-1">Email is required.</div>
@@ -5113,7 +5173,9 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor="s3-phone">{SERVICES_REFRESH ? 'Mobile phone' : 'Phone'} <span className="text-red-500">*</span></label>
                     <input
                       id="s3-phone"
+                      name="tel"
                       type="tel"
+                      inputMode="tel"
                       autoComplete="tel"
                       className={cls(
                         "w-full rounded-xl border bg-white/80 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--accent)]/40 focus:border-[color:var(--accent)]",
@@ -5257,7 +5319,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               )}
 
               {/* Location & access */}
-              <S3_Card className={SERVICES_REFRESH ? (isNdisContext ? '' : 'rounded-t-none border-t-0 !pt-3') : ''}>
+              <S3_Card className={SERVICES_REFRESH ? (isNdisContext ? '' : 'rounded-t-none border-t-0 !pt-3 -mt-px') : ''}>
                 <div className={SERVICES_REFRESH ? 'hidden' : 'flex items-center gap-2.5 mb-3'}>
                   <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-slate-900 text-white text-[10px] font-bold" aria-hidden="true">{isNdisContext ? 3 : 2}</span>
                   <S3_Title>Service address</S3_Title>
@@ -5306,7 +5368,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                         setMany({ address: '', region: '' });
                       }}
                       compact={SERVICES_REFRESH}
-                      optionalHint={SERVICES_REFRESH && !isNdisContext ? 'Optional — we can confirm your address by text' : undefined}
+                      optionalHint={SERVICES_REFRESH && !isNdisContext ? 'Optional. We can confirm the address by text.' : undefined}
                     />
                   )}
                   {renderMmmStatus()}
@@ -5337,6 +5399,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   </div>
                 </div>
               </S3_Card>
+              </div>
 
               {/* Optional extras */}
               <div>
@@ -5519,6 +5582,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       We&apos;ll text you at <span className="text-slate-600">{guestSubmitSuccess.phone || guestSubmitSuccess.email}</span>
                     </p>
                     <button
+                      type="button"
                       className="text-[11.5px] text-slate-400 hover:text-slate-600 transition-colors"
                       onClick={() => { quoteSubmittedRef.current = false; dispatch({ type: 'reset' }); setGuestSubmitSuccess(null); }}
                     >
@@ -5544,7 +5608,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-shrink-0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 <span>No payment now — we confirm times and any price changes before work begins. Typically within 2 hours on business days.</span>
               </div>
-            </div>
+            </form>
 
             {/* SIDEBAR */}
             {!SERVICES_REFRESH && (
@@ -5965,10 +6029,13 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 
 {/* Live orders strip — positioned further down, visible after completing the flow */}
 {!isNdisContext && (!SERVICES_REFRESH ? S.service !== 'yard' : true) && (
-  <section className={SERVICES_REFRESH ? 'mt-16 mb-16 pt-2 pb-28 sm:pb-24' : 'mt-20 mb-16'}>
+  <section className={SERVICES_REFRESH ? 'mt-16 mb-8 pt-2' : 'mt-20 mb-16'}>
     <LiveOrdersStrip />
   </section>
 )}
+
+{/* Crawlable service guides sit below the quote builder so the top of /services stays clear. */}
+{SERVICES_REFRESH && S.step < 3 && <ServiceGuidesSection />}
 
 {/* Spacer for sticky footers */}
 {(S.step === 2 || S.step === 3) && (

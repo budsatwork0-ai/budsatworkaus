@@ -41,6 +41,8 @@ type Props = {
   dotsLabel?: string;
   /** v4: let each slide keep its own height instead of stretching to the tallest card. */
   naturalHeight?: boolean;
+  /** Optional controls on the same row as the desktop arrows (e.g. service jump pills). */
+  toolbarStart?: React.ReactNode;
 };
 
 const COARSE_PRESS_CSS = `
@@ -114,6 +116,7 @@ export function CardCarousel({
   trackClassName = '-mx-4 px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0',
   dotsLabel,
   naturalHeight = false,
+  toolbarStart,
 }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -241,26 +244,31 @@ export function CardCarousel({
       onKeyDown={onKeyDown}
     >
       <style>{COARSE_PRESS_CSS}</style>
-      {showArrows && (
-        <div className="mb-2 hidden justify-end gap-2 md:flex">
-          <button
-            type="button"
-            onClick={() => go(visible - 1)}
-            disabled={visible === 0}
-            aria-label="Previous card"
-            className="grid h-9 w-9 place-items-center rounded-full border border-black/[0.08] bg-white text-slate-700 disabled:opacity-30"
-          >
-            <Arrow dir="left" />
-          </button>
-          <button
-            type="button"
-            onClick={() => go(visible + 1)}
-            disabled={visible === count - 1}
-            aria-label="Next card"
-            className="grid h-9 w-9 place-items-center rounded-full border border-black/[0.08] bg-white text-slate-700 disabled:opacity-30"
-          >
-            <Arrow dir="right" />
-          </button>
+      {(toolbarStart || showArrows) && (
+        <div className={toolbarStart ? 'mb-2 flex items-center gap-2' : 'mb-2 hidden items-center justify-end gap-2 md:flex'}>
+          {toolbarStart ? <div className="min-w-0 flex-1">{toolbarStart}</div> : <div className="min-w-0 flex-1" />}
+          {showArrows && (
+            <div className="hidden shrink-0 gap-2 md:flex">
+              <button
+                type="button"
+                onClick={() => go(visible - 1)}
+                disabled={visible === 0}
+                aria-label="Previous card"
+                className="grid h-9 w-9 place-items-center rounded-full border border-black/[0.08] bg-white text-slate-700 disabled:opacity-30"
+              >
+                <Arrow dir="left" />
+              </button>
+              <button
+                type="button"
+                onClick={() => go(visible + 1)}
+                disabled={visible === count - 1}
+                aria-label="Next card"
+                className="grid h-9 w-9 place-items-center rounded-full border border-black/[0.08] bg-white text-slate-700 disabled:opacity-30"
+              >
+                <Arrow dir="right" />
+              </button>
+            </div>
+          )}
         </div>
       )}
       <div
