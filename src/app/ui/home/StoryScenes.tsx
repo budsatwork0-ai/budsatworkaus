@@ -310,6 +310,26 @@ function Craft({ services }: { services: CarouselService[] }) {
       >
         <ServicesCoverflow services={services} onActiveChange={setActive} />
       </div>
+      {SERVICES_REFRESH && (
+        <nav aria-label="Service pages" className="mx-auto mt-8 flex max-w-7xl flex-wrap justify-center gap-x-4 gap-y-2 px-6 text-[15px] md:px-16">
+          {[
+            { href: '/services/windows', label: 'Window cleaning', track: 'homepage_window_learn_more' },
+            { href: '/services/cleaning', label: 'House cleaning', track: 'homepage_cleaning_learn_more' },
+            { href: '/services/yard', label: 'Yard care', track: 'homepage_yard_learn_more' },
+            { href: '/services/auto', label: 'Car detailing', track: 'homepage_auto_learn_more' },
+          ].map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              data-track={item.track}
+              className="font-medium"
+              style={{ color: ACC, fontFamily: SANS }}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      )}
     </section>
   );
 }

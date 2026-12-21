@@ -28,6 +28,31 @@ const nextConfig: NextConfig = {
         destination: '/services/windows',
         statusCode: 301,
       },
+      {
+        source: '/services/cleaning-logan',
+        destination: '/services/cleaning',
+        statusCode: 301,
+      },
+      {
+        source: '/services/yard-care-logan',
+        destination: '/services/yard',
+        statusCode: 301,
+      },
+      {
+        source: '/services/car-detailing-logan',
+        destination: '/services/auto',
+        statusCode: 301,
+      },
+      {
+        source: '/services/yard-care',
+        destination: '/services/yard',
+        statusCode: 301,
+      },
+      {
+        source: '/services/car-detailing',
+        destination: '/services/auto',
+        statusCode: 301,
+      },
     ];
   },
 };

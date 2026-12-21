@@ -6,8 +6,25 @@ import { cx } from '@/app/ui/theme';
 import { MARKETING_SERVICES, type MarketingServiceKey } from '@/lib/marketing-services';
 import { LOCAL_LANDING_PAGES, LOCAL_LANDING_PAGE_LIST } from '@/lib/local-landing-pages';
 import { WINDOW_CLEANING_DESCRIPTION, WINDOW_CLEANING_TITLE, WindowsLocalPage } from './WindowsLocalPage';
+import { CleaningLocalPage, HOUSE_CLEANING_TITLE, houseCleaningDescription } from './CleaningLocalPage';
+import { YardLocalPage, YARD_CARE_TITLE, yardCareDescription } from './YardLocalPage';
+import { AutoLocalPage, CAR_DETAILING_TITLE, carDetailingDescription } from './AutoLocalPage';
 
 const WINDOWS_REFRESH = process.env.NEXT_PUBLIC_SERVICES_REFRESH === '1';
+
+function localServiceMetadata(title: string, description: string, path: string): Metadata {
+  return {
+    title: { absolute: `${title} | Buds At Work` },
+    description,
+    alternates: { canonical: `https://budsatwork.com${path}` },
+    robots: { index: true, follow: true },
+    openGraph: {
+      title: `${title} | Buds At Work`,
+      description,
+      url: `https://budsatwork.com${path}`,
+    },
+  };
+}
 
 function ArrowRightIcon() {
   return (
@@ -51,6 +68,27 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         url: 'https://budsatwork.com/services/windows',
       },
     };
+  }
+  if (slug === 'cleaning' && WINDOWS_REFRESH) {
+    return localServiceMetadata(
+      HOUSE_CLEANING_TITLE,
+      houseCleaningDescription(services.cleaning.from),
+      '/services/cleaning',
+    );
+  }
+  if (slug === 'yard' && WINDOWS_REFRESH) {
+    return localServiceMetadata(
+      YARD_CARE_TITLE,
+      yardCareDescription(services.yard.from),
+      '/services/yard',
+    );
+  }
+  if (slug === 'auto' && WINDOWS_REFRESH) {
+    return localServiceMetadata(
+      CAR_DETAILING_TITLE,
+      carDetailingDescription(services.auto.from),
+      '/services/auto',
+    );
   }
 
   const landing = LOCAL_LANDING_PAGES[slug];
@@ -171,6 +209,15 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
 
   if (slug === 'windows' && WINDOWS_REFRESH) {
     return <WindowsLocalPage service={svc} />;
+  }
+  if (slug === 'cleaning' && WINDOWS_REFRESH) {
+    return <CleaningLocalPage service={svc} />;
+  }
+  if (slug === 'yard' && WINDOWS_REFRESH) {
+    return <YardLocalPage service={svc} />;
+  }
+  if (slug === 'auto' && WINDOWS_REFRESH) {
+    return <AutoLocalPage service={svc} />;
   }
 
   const schema = {
