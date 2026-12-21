@@ -12,7 +12,8 @@ describe('window cleaning canonical SEO', () => {
     const urls = sitemap().map((entry) => entry.url);
     expect(urls).toContain('https://budsatwork.com/services/windows');
     expect(urls).not.toContain('https://budsatwork.com/services/window-cleaning-logan');
-    expect(urls).toContain('https://budsatwork.com/services/cleaning-logan');
+    expect(urls).toContain('https://budsatwork.com/services/cleaning');
+    expect(urls).not.toContain('https://budsatwork.com/services/cleaning-logan');
   });
 
   it('keeps the published window job minimum at $150', () => {

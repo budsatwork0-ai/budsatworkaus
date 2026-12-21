@@ -2501,15 +2501,23 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     </p>
                   )}
                   {SERVICES_REFRESH && S.step === 1 && S.context !== 'ndis' && (
-                    <p className="mt-3 text-[14px]">
-                      <Link
-                        href="/services/windows"
-                        data-track="services_window_learn_more"
-                        className="font-medium underline-offset-2 hover:underline"
-                        style={{ color: 'var(--accent)' }}
-                      >
-                        Learn more about Window Cleaning
-                      </Link>
+                    <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[14px]">
+                      {[
+                        { href: '/services/windows', label: 'Window Cleaning', track: 'services_window_learn_more' },
+                        { href: '/services/cleaning', label: 'House Cleaning', track: 'services_cleaning_learn_more' },
+                        { href: '/services/yard', label: 'Yard Care', track: 'services_yard_learn_more' },
+                        { href: '/services/auto', label: 'Car Detailing', track: 'services_auto_learn_more' },
+                      ].map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          data-track={item.track}
+                          className="font-medium underline-offset-2 hover:underline"
+                          style={{ color: 'var(--accent)' }}
+                        >
+                          Learn more about {item.label}
+                        </Link>
+                      ))}
                     </p>
                   )}
               </div>

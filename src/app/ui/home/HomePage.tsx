@@ -1300,6 +1300,18 @@ function ModernSections({ ctaRef }: { ctaRef: React.RefObject<HTMLDivElement | n
                 <p className="mt-2.5 mx-auto max-w-md text-[16px] [@media(max-height:700px)]:text-[15px] leading-relaxed text-neutral-500">{SERVICES_REFRESH ? REFRESH_SERVICES_INTRO : 'Practical services to make your life easier.'}</p>
               </FadeUp>
               <div className={HOME_CAROUSEL_CLEAN_BG ? '-mx-10 md:mx-0' : '-mx-6 md:mx-0'}>{HOME_SERVICES_COVERFLOW ? <ServicesCoverflow services={SERVICES} /> : <ServicesCarousel services={SERVICES} />}</div>
+              {SERVICES_REFRESH && (
+                <nav aria-label="Service pages" className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-center text-[14px]">
+                  {[
+                    { href: '/services/windows', label: 'Window cleaning', track: 'homepage_window_learn_more' },
+                    { href: '/services/cleaning', label: 'House cleaning', track: 'homepage_cleaning_learn_more' },
+                    { href: '/services/yard', label: 'Yard care', track: 'homepage_yard_learn_more' },
+                    { href: '/services/auto', label: 'Car detailing', track: 'homepage_auto_learn_more' },
+                  ].map((item) => (
+                    <MsLink key={item.href} href={item.href} track={item.track}>{item.label}</MsLink>
+                  ))}
+                </nav>
+              )}
             </>
           ) : (<>
           <MsHeading title="What we do" sub="Pick a service and see your price instantly." />
