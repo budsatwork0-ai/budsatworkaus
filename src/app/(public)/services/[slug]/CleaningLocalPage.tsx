@@ -22,11 +22,11 @@ const INCLUDED = [
   },
   {
     title: 'Deep clean',
-    body: 'A top-to-bottom reset, including the details a regular clean does not cover, such as inside appliances and extra bathroom work.',
+    body: 'A top-to-bottom reset with more detail in kitchens and bathrooms. Inside oven and fridge can be added in the quote if you want them.',
   },
   {
     title: 'Move in / out',
-    body: 'A bond-ready clean for moving in or moving out. Choose this in the quote when the house needs to be ready for the next person.',
+    body: 'A bond-ready clean for moving in or moving out, with inside appliances included. Choose this in the quote when the house needs to be ready for the next person.',
   },
   {
     title: 'NDIS-ready house cleaning',
