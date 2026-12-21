@@ -8,7 +8,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { SERVICES_REFRESH } from './ServicesRefresh';
-import { readSnapPad, shouldAlignTrack, snapScrollLeft } from './carousel-scroll';
+import { attachVerticalWheelPassthrough, readSnapPad, shouldAlignTrack, snapScrollLeft } from './carousel-scroll';
 
 export { SERVICES_REFRESH };
 
@@ -144,9 +144,12 @@ export function ServiceCarousel({ items, activeKey, onChange, renderSlide, ariaL
     };
     window.addEventListener('pointerup', endGesture, true);
     window.addEventListener('pointercancel', endGesture, true);
+    const track = trackRef.current;
+    const detachWheel = track ? attachVerticalWheelPassthrough(track) : undefined;
     return () => {
       window.removeEventListener('pointerup', endGesture, true);
       window.removeEventListener('pointercancel', endGesture, true);
+      detachWheel?.();
       if (settleTimer.current) clearTimeout(settleTimer.current);
     };
   }, []);
@@ -230,8 +233,8 @@ ${hideSlideHeadings ? '[data-hide-slide-headings] [data-carousel-slide] h3{displ
         data-carousel-track=""
         onScroll={scheduleSettle}
         onPointerDownCapture={() => { pointerDown.current = true; }}
-        className={'-mx-4 flex snap-x snap-mandatory' + (browse ? ' [&>*]:snap-start' : '') + ' gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2 outline-none sm:-mx-6 sm:px-6 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'}
-        style={{ scrollPaddingInline: '16px', WebkitOverflowScrolling: 'touch', touchAction: 'manipulation' }}
+        className={'-mx-4 flex snap-x snap-mandatory' + (browse ? ' [&>*]:snap-start' : '') + ' gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain overscroll-y-auto px-4 pb-2 outline-none sm:-mx-6 sm:px-6 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'}
+        style={{ scrollPaddingInline: '16px', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}
       >
         {items.map((it, i) => {
           const isActive = browse ? true : it.key === activeKey;
