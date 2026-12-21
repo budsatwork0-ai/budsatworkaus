@@ -276,12 +276,13 @@ export function ServiceAddressInput({ address, onAddressChange, onClear, compact
         <label htmlFor={inputId} className="block text-xs font-medium text-slate-600 mb-1">
           Service address{optionalHint ? ' (optional)' : ''}
         </label>
-        {optionalHint ? <p className="mb-1 text-[11px] text-slate-400">{optionalHint}</p> : null}
         <div className="relative">
           <input
             id={inputId}
             ref={inputRef}
             type="text"
+            name="street-address"
+            autoComplete="street-address"
             value={inputValue}
             placeholder="e.g. 12 Example St, Logan"
             onChange={(event) => {
@@ -299,8 +300,7 @@ export function ServiceAddressInput({ address, onAddressChange, onClear, compact
               'focus:border-[color:var(--accent)] focus:ring-2 focus:ring-[color:var(--accent)]/40',
               error ? 'border-red-300' : 'border-black/10'
             )}
-            autoComplete="street-address"
-            aria-describedby={error ? `${inputId}-error` : undefined}
+            aria-describedby={error ? `${inputId}-error` : optionalHint ? `${inputId}-hint` : undefined}
           />
           {inputValue && (
             <button
@@ -317,6 +317,9 @@ export function ServiceAddressInput({ address, onAddressChange, onClear, compact
             </button>
           )}
         </div>
+        {optionalHint && !error ? (
+          <p id={`${inputId}-hint`} className="mt-1 text-[11px] text-slate-400">{optionalHint}</p>
+        ) : null}
         {error ? (
           <p id={`${inputId}-error`} className="mt-1 text-[11px] leading-4 text-red-600">{error}</p>
         ) : inputValue.trim().length >= 5 ? (
