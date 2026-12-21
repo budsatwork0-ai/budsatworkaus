@@ -2500,7 +2500,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       Local Logan &amp; South Brisbane crew · No payment now
                     </p>
                   )}
-                  {SERVICES_REFRESH && S.step === 1 && S.context !== 'ndis' && (
+                  {SERVICES_REFRESH && S.step < 3 && S.context !== 'ndis' && (
                     <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[14px]">
                       {[
                         { href: '/services/windows', label: 'Window Cleaning', track: 'services_window_learn_more' },
