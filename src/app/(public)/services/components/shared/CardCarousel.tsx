@@ -11,8 +11,8 @@
  * browser just snapped, which is what makes iOS Safari jump.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
-import { readSnapPad, shouldAlignTrack, snapScrollLeft } from './carousel-scroll';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { attachVerticalWheelPassthrough, endSnapPad, readSnapPad, shouldAlignTrack, snapScrollLeft } from './carousel-scroll';
 
 const Arrow = ({ dir }: { dir: 'left' | 'right' }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -36,6 +36,8 @@ type Props = {
   onSettle?: (key: string, index: number, trigger: 'swipe' | 'tap') => void;
   /** Scroll so the start of this slide lines up (used to re-show the card row after a service switch). */
   alignKey?: string;
+  /** Bumps when a jump pill asks to re-align even if alignKey did not change. */
+  alignNonce?: number;
   /** Negative horizontal margin classes so the row can bleed to the screen edge. */
   trackClassName?: string;
   dotsLabel?: string;
@@ -113,6 +115,7 @@ export function CardCarousel({
   showArrows = true,
   onSettle,
   alignKey,
+  alignNonce = 0,
   trackClassName = '-mx-4 px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0',
   dotsLabel,
   naturalHeight = false,
@@ -130,11 +133,12 @@ export function CardCarousel({
   const onSettleRef = useRef(onSettle);
   onSettleRef.current = onSettle;
   const [visible, setVisible] = useState(0);
+  const [trailPad, setTrailPad] = useState(0);
   const count = slides.length;
 
   const scrollToIndex = (idx: number, smooth = true) => {
     const track = trackRef.current;
-    const slide = track?.children[idx] as HTMLElement | undefined;
+    const slide = track?.querySelectorAll<HTMLElement>('[data-card-slide]')[idx];
     if (!track || !slide) return;
     const targetKey = slidesRef.current[idx]?.key ?? null;
     const left = snapScrollLeft(track, slide);
@@ -161,8 +165,9 @@ export function CardCarousel({
     const pad = readSnapPad(track);
     let best = 0;
     let bestDist = Infinity;
-    for (let i = 0; i < track.children.length; i++) {
-      const slide = track.children[i] as HTMLElement;
+    const slideEls = track.querySelectorAll<HTMLElement>('[data-card-slide]');
+    for (let i = 0; i < slideEls.length; i++) {
+      const slide = slideEls[i];
       const d = Math.abs(snapScrollLeft(track, slide, pad) - track.scrollLeft);
       if (d < bestDist) { bestDist = d; best = i; }
     }
@@ -191,18 +196,45 @@ export function CardCarousel({
 
   const focusIndex = focusKey ? slides.findIndex((s) => s.key === focusKey) : -1;
   const alignIndex = alignKey ? slides.findIndex((s) => s.key === alignKey) : -1;
+  const alignNonceRef = useRef(alignNonce);
   useEffect(() => {
     const idx = alignIndex >= 0 ? alignIndex : focusIndex;
     if (idx < 0) return;
     setVisible(idx);
-    const landedByUser = settledKey.current != null && settledKey.current === slidesRef.current[idx]?.key;
+    const nonceChanged = alignNonceRef.current !== alignNonce;
+    alignNonceRef.current = alignNonce;
+    if (nonceChanged) settledKey.current = null;
+    const landedByUser = !nonceChanged && settledKey.current != null && settledKey.current === slidesRef.current[idx]?.key;
     scrollToIndexRef.current(idx, false);
     // Layout can be one frame late on mount. Never schedule that follow-up for a
     // slide the user just snapped to — a late scrollTo is the iOS snap jump.
     if (landedByUser) return;
     const raf = requestAnimationFrame(() => scrollToIndexRef.current(idx, false));
     return () => cancelAnimationFrame(raf);
-  }, [focusIndex, alignIndex]);
+  }, [focusIndex, alignIndex, alignNonce]);
+
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const measure = () => {
+      const slideEls = track.querySelectorAll<HTMLElement>('[data-card-slide]');
+      const last = slideEls[slideEls.length - 1];
+      if (!last) return;
+      const next = endSnapPad(track, last);
+      setTrailPad((prev) => (Math.abs(prev - next) > 1 ? next : prev));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(track);
+    return () => ro.disconnect();
+  }, [count]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    return attachVerticalWheelPassthrough(track);
+  }, []);
 
   useEffect(() => {
     const endGesture = () => {
@@ -276,8 +308,8 @@ export function CardCarousel({
         data-carousel-track=""
         onScroll={scheduleSettle}
         onPointerDownCapture={() => { pointerDown.current = true; }}
-        className={[trackClassName, 'relative flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain [overflow-anchor:none] pb-2 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:snap-start', naturalHeight ? 'items-start' : ''].join(' ')}
-        style={{ scrollPaddingInline: '16px', WebkitOverflowScrolling: 'touch', touchAction: 'manipulation' }}
+        className={[trackClassName, 'relative flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain overscroll-y-auto [overflow-anchor:none] pb-2 outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>[data-card-slide]]:snap-start', naturalHeight ? 'items-start' : ''].join(' ')}
+        style={{ scrollPaddingInline: '16px', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}
       >
         {slides.map((s, i) => (
           <div
@@ -291,6 +323,9 @@ export function CardCarousel({
             {s.node}
           </div>
         ))}
+        {trailPad > 0 && (
+          <div aria-hidden="true" data-carousel-trail="" className="shrink-0 snap-none" style={{ width: trailPad }} />
+        )}
       </div>
       <div className="mt-2 flex items-center justify-center gap-1.5" role="tablist" aria-label={dotsLabel ?? ariaLabel}>
         {slides.map((s, i) => {

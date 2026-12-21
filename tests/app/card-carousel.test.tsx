@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
 import { CardCarousel, CarouselTapTarget } from '@/app/(public)/services/components/shared/CardCarousel';
-import { readSnapPad, shouldAlignTrack, snapScrollLeft } from '@/app/(public)/services/components/shared/carousel-scroll';
+import { endSnapPad, isVerticalWheel, readSnapPad, shouldAlignTrack, snapScrollLeft } from '@/app/(public)/services/components/shared/carousel-scroll';
 
 function slides() {
   return [
@@ -41,6 +41,39 @@ describe('snapScrollLeft', () => {
     expect(readSnapPad(track)).toBe(16);
     expect(snapScrollLeft(track, slide)).toBe(320);
     track.remove();
+  });
+
+  it('clamps to the track max scroll so a last card cannot overshoot', () => {
+    const track = document.createElement('div');
+    track.style.scrollPaddingInline = '16px';
+    Object.defineProperty(track, 'scrollWidth', { configurable: true, value: 1500 });
+    Object.defineProperty(track, 'clientWidth', { configurable: true, value: 1088 });
+    const slide = document.createElement('div');
+    Object.defineProperty(slide, 'offsetLeft', { value: 1929 });
+    document.body.appendChild(track);
+    expect(snapScrollLeft(track, slide)).toBe(412);
+    track.remove();
+  });
+});
+
+describe('endSnapPad', () => {
+  it('leaves enough trailing space for the last slide to snap-start', () => {
+    const track = document.createElement('div');
+    track.style.scrollPaddingInline = '16px';
+    Object.defineProperty(track, 'clientWidth', { configurable: true, value: 1088 });
+    const slide = document.createElement('div');
+    Object.defineProperty(slide, 'offsetWidth', { configurable: true, value: 631 });
+    document.body.appendChild(track);
+    expect(endSnapPad(track, slide)).toBe(441);
+    track.remove();
+  });
+});
+
+describe('isVerticalWheel', () => {
+  it('treats dominant vertical deltas as page scroll', () => {
+    expect(isVerticalWheel(0, 120)).toBe(true);
+    expect(isVerticalWheel(4, 80)).toBe(true);
+    expect(isVerticalWheel(180, 8)).toBe(false);
   });
 });
 
@@ -85,6 +118,28 @@ describe('CardCarousel swipe', () => {
     scrollTo.mockClear();
 
     rerender(<CardCarousel ariaLabel="Services" alignKey="c" slides={slides()} />);
+    act(() => { vi.runAllTimers(); });
+    expect(scrollTo).toHaveBeenCalled();
+    const arg = scrollTo.mock.calls.at(-1)?.[0] as ScrollToOptions;
+    expect(arg.left).toBe(640);
+  });
+
+  it('re-aligns the same slide when a jump pill bumps alignNonce', () => {
+    vi.useFakeTimers();
+    const scrollTo = vi.fn();
+    Element.prototype.scrollTo = scrollTo as typeof Element.prototype.scrollTo;
+    const { rerender } = render(
+      <CardCarousel ariaLabel="Services" alignKey="c" alignNonce={0} slides={slides()} />,
+    );
+    const track = document.querySelector('[data-carousel-track]') as HTMLElement;
+    layoutTrack(track);
+    act(() => { vi.runAllTimers(); });
+    track.scrollLeft = 900;
+    fireEvent.scroll(track);
+    act(() => { vi.advanceTimersByTime(200); });
+    scrollTo.mockClear();
+
+    rerender(<CardCarousel ariaLabel="Services" alignKey="c" alignNonce={1} slides={slides()} />);
     act(() => { vi.runAllTimers(); });
     expect(scrollTo).toHaveBeenCalled();
     const arg = scrollTo.mock.calls.at(-1)?.[0] as ScrollToOptions;

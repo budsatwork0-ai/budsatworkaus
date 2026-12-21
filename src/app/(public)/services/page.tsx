@@ -1345,6 +1345,7 @@ function ServicesPageContent() {
   // selected once a service has actually been chosen (tile tap, ?service= deep link,
   // rebook or a resumed session all move the wizard past step 1).
   const [refreshPicked, setRefreshPicked] = useState(false);
+  const [cardAlignNonce, setCardAlignNonce] = useState(0);
   useEffect(() => {
     if (SERVICES_REFRESH && S.step >= 2) setRefreshPicked(true);
   }, [S.step]);
@@ -2497,7 +2498,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           )}
         >
           <div className="relative">
-            {yardStep2 && (
+            {yardStep2 && !SERVICES_REFRESH && (
               <div
                 aria-hidden
                 className="pointer-events-none hidden lg:block absolute inset-y-2 left-1/2 -translate-x-1/2 w-[2px] animate-pulse"
@@ -4893,6 +4894,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               ariaLabel="Services"
               naturalHeight
               alignKey={activeFlat ? activeFlat.id : undefined}
+              alignNonce={cardAlignNonce}
               onSettle={(key, _idx, trigger) => {
                 const c = flatCards.find((x) => x.id === key);
                 if (c && activeFlat && c.id !== activeFlat.id) switchToFlatCard(c, trigger);
@@ -4927,7 +4929,9 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                         }
                         onClick={() => {
                           const card = flatCards.find((c) => c.service === item.key);
-                          if (card && (!activeFlat || card.id !== activeFlat.id)) switchToFlatCard(card, 'tap');
+                          if (!card) return;
+                          if (!activeFlat || card.id !== activeFlat.id) switchToFlatCard(card, 'tap');
+                          setCardAlignNonce((n) => n + 1);
                         }}
                       >
                         {item.label}
