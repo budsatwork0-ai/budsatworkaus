@@ -47,7 +47,7 @@ describe('core service canonical SEO', () => {
 
   it('keeps the published starting prices used on the homepage cards', () => {
     expect(MARKETING_SERVICES.cleaning.from).toBe(110);
-    expect(MARKETING_SERVICES.yard.from).toBe(79);
+    expect(MARKETING_SERVICES.yard.from).toBe(90);
     expect(MARKETING_SERVICES.auto.from).toBeGreaterThanOrEqual(160);
   });
 

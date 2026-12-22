@@ -24,6 +24,7 @@ import { BOOK_SERVICE_CTA } from '@/app/ui/home/flags';
 import { ServicesFirstPaint } from '@/app/(public)/services/components/shared/ServicesFirstPaint';
 import StableMapSlot from '@/components/StableMapSlot';
 import YardZonesPreview from '@/components/YardZonesPreview';
+import { buildYardOutlineSummary, collectYardZonesFromJobs } from '@/lib/yard-outline';
 import {
   usePolygonQuote,
   computeAreaFromPath,
@@ -1570,6 +1571,9 @@ function ServicesPageContent() {
         ? {
             ...(S.paramsByService[S.service] || {}),
             yard_area: S.yardArea ?? S.manualYardAreaM2 ?? (S.paramsByService[S.service] as any)?.yard_area,
+            yard_perimeter: S.yardPerimeter ?? (S.paramsByService[S.service] as any)?.yard_perimeter ?? 0,
+            ...(S.scope === 'yard_hedge' && (S.yardPerimeter ?? 0) > 0 ? { hedge_m: S.yardPerimeter ?? 0 } : {}),
+            ...(S.scope === 'gutter_clean' && (S.yardPerimeter ?? 0) > 0 ? { gutter_m: S.yardPerimeter ?? 0 } : {}),
           }
         : S.service === 'laundry_sneakers'
         ? {
@@ -1595,6 +1599,7 @@ function ServicesPageContent() {
     S.cleaningAddons,
     S.secondStorey,
     S.yardArea,
+    S.yardPerimeter,
     S.manualYardAreaM2,
     S.laundryTier,
     S.laundryLoads,
@@ -1775,7 +1780,13 @@ function ServicesPageContent() {
     commFrequency: S.commFrequency,
     yardParams:
       S.service === 'yard'
-        ? { ...S.paramsByService.yard, yard_area: S.yardArea ?? S.manualYardAreaM2 ?? S.paramsByService.yard?.yard_area }
+        ? {
+            ...S.paramsByService.yard,
+            yard_area: S.yardArea ?? S.manualYardAreaM2 ?? S.paramsByService.yard?.yard_area,
+            yard_perimeter: S.yardPerimeter ?? S.paramsByService.yard?.yard_perimeter ?? 0,
+            ...(S.scope === 'yard_hedge' && (S.yardPerimeter ?? 0) > 0 ? { hedge_m: S.yardPerimeter ?? 0 } : {}),
+            ...(S.scope === 'gutter_clean' && (S.yardPerimeter ?? 0) > 0 ? { gutter_m: S.yardPerimeter ?? 0 } : {}),
+          }
         : undefined,
     windowsMinutesOverride:
       S.service === 'windows'
@@ -1818,6 +1829,8 @@ function ServicesPageContent() {
       S.paramsByService.dump?.binPlan,
       S.paramsByService.yard,
       S.yardArea,
+      S.yardPerimeter,
+      S.secondStorey,
       S.manualYardAreaM2,
       S.dumpRun,
       S.commPreset,
@@ -2051,6 +2064,22 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
     return fmtAUD(effectivePrice + refreshWheelieBins(S) * REFRESH_WHEELIE_BIN_PRICE);
   }, [S, S.service, S.scope, S.dumpTransport, S.dumpDelivery, S.distanceKm, effectivePrice, isSneakerLot, isLaundryService, isSneakerService, S.sneakerPairCount, laundryLoads, laundryAddOnTotal]);
 
+  useEffect(() => {
+    if (S.service !== 'yard') return;
+    const measureValue = Math.round(
+      (yardMeasurementConfig.mode === 'perimeter' ? (S.yardPerimeter ?? 0) : (S.yardArea ?? 0)) || 0,
+    );
+    const measureLabel =
+      measureValue > 0
+        ? `${measureValue.toLocaleString()} ${yardMeasurementUnit}`
+        : null;
+    postMessageToIframe({
+      type: 'YARD_LIVE_QUOTE',
+      priceLabel: measureValue > 0 ? priceLabel : null,
+      measureLabel,
+    });
+  }, [S.service, S.yardArea, S.yardPerimeter, priceLabel, yardMeasurementConfig.mode, yardMeasurementUnit, postMessageToIframe, yardSheetOpen, yardMapOpen]);
+
   const timeLabel = useMemo(() => {
     if (isLaundryService) return '~1–2 business days';
     if (isSneakerService) {
@@ -2247,6 +2276,14 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           submitted_total: effectiveTotal,
           total: effectiveTotal,
           service_address: S.address.trim() || null,
+          ...(S.service === 'yard'
+            ? (() => {
+                const outline = buildYardOutlineSummary(collectYardZonesFromJobs(S.yardJobs));
+                return outline
+                  ? { yard_outline: { zones: outline.zones, area_m2: outline.areaM2, maps_url: outline.mapsUrl } }
+                  : {};
+              })()
+            : {}),
           ndis_management_type: isNdisContext ? S.ndisManagementType : null,
           ndis_forward_contact: isNdisContext ? (S.ndisForwardContactName.trim() || null) : null,
           ndis_forward_email: isNdisContext ? (ndisForwardEmail || null) : null,
@@ -2291,6 +2328,9 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               : '',
             S.service === 'yard' && yardMeasurementConfig.mode === 'perimeter' && (S.yardPerimeter ?? 0) > 0
               ? `Perimeter: ~${Math.round(S.yardPerimeter ?? 0)} m (polygon-measured)`
+              : '',
+            S.service === 'yard' && S.scope === 'gutter_clean'
+              ? `Gutter access: ${S.secondStorey ? '2 storey' : '1 storey'}`
               : '',
             S.service === 'yard' && yardHasAllPolygons && !S.address.trim()
               ? `No typed address — location defined by satellite polygon (${(S.yardJobs ?? []).length} zone${(S.yardJobs ?? []).length !== 1 ? 's' : ''})`
@@ -4106,6 +4146,31 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             ))}
           </div>
         ) : null;
+        const gutterStoreyToggle = S.service === 'yard' && S.scope === 'gutter_clean' && !isNdisContext ? (
+          <div className="mt-3 flex w-full rounded-full bg-slate-100 p-1" role="radiogroup" aria-label="Gutter storeys" data-testid="gutter-storey-toggle-legacy">
+            {([
+              { storeys: false, label: '1 storey' },
+              { storeys: true, label: '2 storey' },
+            ] as const).map((opt) => {
+              const on = S.secondStorey === opt.storeys;
+              return (
+                <button
+                  key={opt.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => {
+                    set('secondStorey', opt.storeys);
+                    setHasInteractedStep2(true);
+                  }}
+                  className={cls('flex-1 rounded-full py-2 text-[13px] font-medium transition-all duration-200', on ? 'bg-white text-slate-900 shadow-[0_1px_3px_rgba(0,0,0,0.12)]' : 'text-slate-500')}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : null;
         // Compute price readiness for the desktop dock
         const yardZonesLocal = S.yardPolygon ?? [];
         const polygonReadyLocal = yardZonesLocal.some((z: any[]) => z.length >= 3);
@@ -4293,6 +4358,31 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 </button>
               ))}
             </div>
+            {S.scope === 'gutter_clean' && !isNdisContext && (
+              <div className="flex w-full rounded-full bg-slate-100 p-1" role="radiogroup" aria-label="Gutter storeys" data-testid="gutter-storey-toggle">
+                {([
+                  { storeys: false, label: '1 storey' },
+                  { storeys: true, label: '2 storey' },
+                ] as const).map((opt) => {
+                  const on = S.secondStorey === opt.storeys;
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => {
+                        set('secondStorey', opt.storeys);
+                        setHasInteractedStep2(true);
+                      }}
+                      className={cls('flex-1 rounded-full py-2 text-[13px] font-medium transition-all duration-200', on ? 'bg-white text-slate-900 shadow-[0_1px_3px_rgba(0,0,0,0.12)]' : 'text-slate-500')}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             {SERVICES_REFRESH && (hasZones ? (
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4" data-testid="yard-measured">
                 <div className="flex items-end justify-between gap-3">
@@ -4445,7 +4535,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   {/* Scrollable content */}
                   <div className={inlineLayout ? 'flex-1 min-h-0 overflow-y-auto' : 'space-y-6'}>
                     <div className={inlineLayout ? 'px-4 pt-4 pb-2 space-y-4' : undefined}>
-                      {simpleYard ? yardSimplePanel : step2Body}
+                      {simpleYard ? yardSimplePanel : <>{step2Body}{inlineLayout ? gutterStoreyToggle : null}</>}
                     </div>
                     {inlineLayout && (
                       <div className="px-4 pt-2 pb-4 space-y-2.5">
@@ -4501,7 +4591,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                 {/* RIGHT PANEL / BELOW PANEL: map */}
                 <div className={inlineLayout ? 'flex-1 relative overflow-hidden' : 'flex flex-col gap-3'}>
                   {/* Stacked-mobile only: scope tabs or NDIS card above the map */}
-                  {!inlineLayout && !simpleYard && (isNdisContext ? ndisCard : scopeTabs)}
+                  {!inlineLayout && !simpleYard && (isNdisContext ? ndisCard : <>{scopeTabs}{gutterStoreyToggle}</>)}
 
                   {/* The map — absolute fill in inline layout, fixed height in stacked-mobile */}
                   <StableMapSlot
@@ -5793,7 +5883,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                     }
                     const siteCount = S.yardJobs?.length || 0;
                     const siteLabel = `${siteCount} site${siteCount === 1 ? '' : 's'}`;
-                    const yardDetail = `${siteLabel} · ${fmtHrMin(estimate.minutes)}`;
+                    const yardDetail = `${siteLabel} · ${fmtHrMin(estimate.minutes)}${S.scope === 'gutter_clean' ? ` · ${S.secondStorey ? '2 storey' : '1 storey'}` : ''}`;
                     return (
                       <div className="mt-4 space-y-3">
                         <div className="text-[11px] uppercase tracking-wide text-slate-600">

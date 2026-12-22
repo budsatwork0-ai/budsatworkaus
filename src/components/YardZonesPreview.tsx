@@ -25,12 +25,12 @@ const API_KEY =
   "";
 
 // Match the live map's polygon styling so the preview reads as "the thing you drew".
-const STROKE_COLOR_STATIC = "0x0f5132ff";
-const FILL_COLOR_STATIC = "0x16a34a55";
-const STROKE_COLOR_SVG = "#0f5132";
-const FILL_COLOR_SVG = "#16a34a";
-const FILL_OPACITY_SVG = 0.33;
-const STROKE_WEIGHT = 3;
+const STROKE_COLOR_STATIC = "0xffffffff";
+const FILL_COLOR_STATIC = "0x1c7c5466";
+const STROKE_COLOR_SVG = "#FFFFFF";
+const FILL_COLOR_SVG = "#1C7C54";
+const FILL_OPACITY_SVG = 0.4;
+const STROKE_WEIGHT = 4;
 
 const fmtCoord = (n: number) => n.toFixed(6);
 

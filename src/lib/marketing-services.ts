@@ -64,7 +64,7 @@ export const MARKETING_SERVICES: Record<MarketingServiceKey, MarketingService> =
     key: 'yard',
     label: 'Yard & garden',
     shortLabel: 'Yard care',
-    from: 79,
+    from: 90,
     href: '/services?service=yard',
     title: 'Yard & Garden Care Logan',
     tagline: 'Mowing, hedging, and garden tidy-ups done right',

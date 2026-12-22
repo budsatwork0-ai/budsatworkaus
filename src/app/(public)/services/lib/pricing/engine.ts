@@ -36,7 +36,6 @@ import { calculatePrice } from '@/lib/rego/pricing';
 import { PRICING_DEC_2026 } from '@/lib/services-core/constants';
 import {
   priceYardJob,
-  YARD_CALLOUT_FLOOR,
   type DifficultyFlags as YardDifficultyFlags,
   type YardScope,
 } from '@/lib/services-core/yard-pricing';
@@ -400,10 +399,18 @@ export function computeYardQuote(params: NumericParams, opts: YardQuoteOpts = {}
         return areaOverride > 0 ? areaOverride : toNumber(params.leaves_area ?? 0, 0);
       case 'blast_and_shine':
         return areaOverride > 0 ? areaOverride : toNumber(params.blast_m2 ?? 0, 0);
-      case 'yard_hedge':
-        return areaOverride > 0 ? areaOverride : toNumber(params.hedge_m ?? 0, 0);
-      case 'gutter_clean':
-        return areaOverride > 0 ? areaOverride : toNumber(params.gutter_m ?? 0, 0);
+      case 'yard_hedge': {
+        // Hedge is priced by traced length in metres, never enclosed m².
+        const traced = toNumber(params.hedge_m ?? 0, 0);
+        const perimeter = toNumber((params as { yard_perimeter?: number }).yard_perimeter ?? 0, 0);
+        return traced > 0 ? traced : perimeter;
+      }
+      case 'gutter_clean': {
+        // Gutter is priced by traced length in metres, never enclosed m².
+        const traced = toNumber(params.gutter_m ?? 0, 0);
+        const perimeter = toNumber((params as { yard_perimeter?: number }).yard_perimeter ?? 0, 0);
+        return traced > 0 ? traced : perimeter;
+      }
     }
   })();
 
@@ -429,8 +436,7 @@ export function computeYardQuote(params: NumericParams, opts: YardQuoteOpts = {}
     hours: clampedHours,
     minutes,
     cost: price,
-    // labourFloor is the $79 callout when the tier math came in under it.
-    labourFloor: result.minimumApplied ? YARD_CALLOUT_FLOOR : price,
+    labourFloor: result.minimumApplied ? result.finalPrice : price,
   };
 }
 
@@ -618,13 +624,20 @@ export function selectedFromParams(
     const yardArea = toNumber((p as any).yard_area ?? (p as any).area_m2, 0);
     const lawn =
       scope === 'yard_mow' && yardArea > 0 ? yardArea : toNumber(p.lawn_m2 ?? 0, 0);
-    const hedge = toNumber(p.hedge_m ?? 0, 0);
+    const hedge = (() => {
+      const traced = toNumber(p.hedge_m ?? 0, 0);
+      const perimeter = toNumber((p as { yard_perimeter?: number }).yard_perimeter ?? 0, 0);
+      return traced > 0 ? traced : perimeter;
+    })();
     const leaves =
       scope === 'yard_leaves' && yardArea > 0 ? yardArea : toNumber(p.leaves_area ?? 0, 0);
     const blast =
       scope === 'blast_and_shine' && yardArea > 0 ? yardArea : toNumber(p.blast_m2 ?? 0, 0);
-    const gutter =
-      scope === 'gutter_clean' && yardArea > 0 ? yardArea : toNumber(p.gutter_m ?? 0, 0);
+    const gutter = (() => {
+      const traced = toNumber(p.gutter_m ?? 0, 0);
+      const perimeter = toNumber((p as { yard_perimeter?: number }).yard_perimeter ?? 0, 0);
+      return traced > 0 ? traced : perimeter;
+    })();
 
     // Lawn: per 100 m² block
     if (lawn > 0) {

@@ -2,7 +2,7 @@
 
 import { loadGoogleMapsOnce } from "./yardMapLoader";
 import { LatLng } from "./types";
-import { computeAreaFromPath } from "@/lib/services-core/yard-pricing";
+import { computeAreaFromPath, computePerimeterFromPath } from "@/lib/services-core/yard-pricing";
 import React from "react";
 
 const DEFAULT_CENTER: LatLng = { lat: -27.4698, lng: 153.0251 };
@@ -30,16 +30,18 @@ const MAP_OPTIONS: google.maps.MapOptions = {
   minZoom: 15,
   maxZoom: 21,
   backgroundColor: "#f8fafc",
+  disableDoubleClickZoom: true,
 };
 
+const LAWN_FILL = "#1C7C54";
 const POLYGON_BASE: google.maps.PolygonOptions = {
   draggable: false,
   geodesic: true,
-  strokeColor: "#0f5132",
+  strokeColor: "#FFFFFF",
   strokeOpacity: 1,
-  strokeWeight: 2,
-  fillColor: "#16a34a",
-  fillOpacity: 0.22,
+  strokeWeight: 4,
+  fillColor: LAWN_FILL,
+  fillOpacity: 0.4,
   zIndex: 3,
 };
 
@@ -54,14 +56,28 @@ function getScopePolygonOptions(scope: string): Partial<google.maps.PolygonOptio
   if (isPerimeter) {
     return {
       fillOpacity: 0,
-      strokeWeight: PERIMETER_STROKE_WEIGHTS[scope] ?? 4,
-      strokeColor: scope === "yard_hedge" ? "#15803d" : "#0369a1",
+      strokeWeight: Math.max(PERIMETER_STROKE_WEIGHTS[scope] ?? 4, 4),
+      strokeColor: "#FFFFFF",
+      strokeOpacity: 1,
     };
   }
   return {
-    fillOpacity: 0.22,
-    strokeWeight: 2,
-    strokeColor: "#0f5132",
+    fillOpacity: 0.4,
+    strokeWeight: 4,
+    strokeColor: "#FFFFFF",
+    strokeOpacity: 1,
+    fillColor: LAWN_FILL,
+  };
+}
+
+function vertexIcon(googleLib: typeof google, compact: boolean): google.maps.Symbol {
+  return {
+    path: googleLib.maps.SymbolPath.CIRCLE,
+    scale: compact ? 14 : 12,
+    fillColor: "#FFFFFF",
+    fillOpacity: 1,
+    strokeColor: LAWN_FILL,
+    strokeWeight: 3,
   };
 }
 
@@ -93,6 +109,7 @@ const isInIframe = () => typeof window !== "undefined" && window.parent && windo
 type ZoneData = {
   polygon: google.maps.Polygon;
   listeners: google.maps.MapsEventListener[];
+  markers: google.maps.Marker[];
 };
 
 export type YardMapProps = {
@@ -138,7 +155,10 @@ export default function YardMap({
   const drawingVerticesRef = React.useRef<google.maps.LatLng[]>([]);
   const vertexMarkersRef = React.useRef<google.maps.Marker[]>([]);
   const previewPolylineRef = React.useRef<google.maps.Polyline | null>(null);
+  const previewPolygonRef = React.useRef<google.maps.Polygon | null>(null);
   const mapClickListenerRef = React.useRef<google.maps.MapsEventListener | null>(null);
+  const compactRef = React.useRef(false);
+  const drawingEnabledRef = React.useRef(false);
 
   const [searchEnabled, setSearchEnabled] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -148,6 +168,9 @@ export default function YardMap({
   const [locating, setLocating] = React.useState(false);
   const [locateError, setLocateError] = React.useState<string | null>(null);
   const [showAttrib, setShowAttrib] = React.useState(false);
+  const [drawTick, setDrawTick] = React.useState(0);
+  const [livePriceLabel, setLivePriceLabel] = React.useState<string | null>(null);
+  const [liveMeasureLabel, setLiveMeasureLabel] = React.useState<string | null>(null);
 
   const initialCenterRef = React.useRef(initialCenter);
   const initialZonesRef = React.useRef(
@@ -170,7 +193,7 @@ export default function YardMap({
     let cancelled = false;
 
     const cleanupListeners = () => {
-      listenersRef.current.forEach((listener) => listener.remove());
+      listenersRef.current.forEach((listener) => listener?.remove());
       listenersRef.current = [];
     };
 
@@ -182,6 +205,10 @@ export default function YardMap({
       rafRef.current = window.requestAnimationFrame(() => {
         rafRef.current = null;
         const zones = zonesRef.current.map((z) => coordsFromPath(z.polygon.getPath()));
+        const drawing = drawingVerticesRef.current;
+        if (drawingEnabledRef.current && drawing.length >= 3) {
+          zones.push(drawing.map((v) => ({ lat: roundCoord(v.lat()), lng: roundCoord(v.lng()) })));
+        }
         onPolygonChange?.(zones);
         if (isInIframe()) {
           window.parent.postMessage({ type: "YARD_POLYGON_CHANGE", zones }, "*");
@@ -207,6 +234,38 @@ export default function YardMap({
       listenersRef.current.push(replacedListener);
     };
 
+    const attachZoneMarkers = (zone: ZoneData) => {
+      const map = mapRef.current!;
+      const googleLib = googleRef.current!;
+      zone.markers.forEach((m) => m.setMap(null));
+      zone.markers = [];
+      const path = zone.polygon.getPath();
+      for (let i = 0; i < path.getLength(); i += 1) {
+        const marker = new googleLib.maps.Marker({
+          position: path.getAt(i),
+          map,
+          draggable: true,
+          optimized: false,
+          icon: vertexIcon(googleLib, compactRef.current),
+          clickable: true,
+          zIndex: 6,
+          cursor: "grab",
+        });
+        const index = i;
+        const dragListener = marker.addListener("drag", () => {
+          const pos = marker.getPosition();
+          if (!pos) return;
+          zone.polygon.getPath().setAt(index, pos);
+        });
+        const dragEndListener = marker.addListener("dragend", () => {
+          emitAllZonesRef.current?.();
+        });
+        zone.listeners.push(dragListener, dragEndListener);
+        listenersRef.current.push(dragListener, dragEndListener);
+        zone.markers.push(marker);
+      }
+    };
+
     const createZoneFromCoords = (coords: LatLng[]): ZoneData => {
       const map = mapRef.current!;
       const googleLib = googleRef.current!;
@@ -219,14 +278,9 @@ export default function YardMap({
         clickable: true,
       });
       poly.setPath(coords.map((c) => new googleLib.maps.LatLng(c.lat, c.lng)));
-      const zone: ZoneData = { polygon: poly, listeners: [] };
+      const zone: ZoneData = { polygon: poly, listeners: [], markers: [] };
       attachZoneEvents(zone);
-      // Click to select this zone for editing
-      poly.addListener("click", () => {
-        zonesRef.current.forEach((z) => z.polygon.setEditable(false));
-        poly.setEditable(true);
-        setDrawingEnabled(false);
-      });
+      attachZoneMarkers(zone);
       return zone;
     };
 
@@ -234,6 +288,7 @@ export default function YardMap({
       // Remove existing zones
       zonesRef.current.forEach((z) => {
         z.listeners.forEach((l) => l.remove());
+        z.markers.forEach((m) => m.setMap(null));
         z.polygon.setMap(null);
       });
       zonesRef.current = [];
@@ -284,6 +339,7 @@ export default function YardMap({
       if (index < 0 || index >= zonesRef.current.length) return;
       const zone = zonesRef.current[index];
       zone.listeners.forEach((l) => l.remove());
+      zone.markers.forEach((m) => m.setMap(null));
       zone.polygon.setMap(null);
       zonesRef.current.splice(index, 1);
       setZoneCount(zonesRef.current.length);
@@ -370,14 +426,25 @@ export default function YardMap({
       // Preview polyline for in-progress drawing
       const previewLine = new googleLib.maps.Polyline({
         map,
-        strokeColor: "#16a34a",
-        strokeOpacity: 0.6,
-        strokeWeight: 2,
+        strokeColor: "#FFFFFF",
+        strokeOpacity: 1,
+        strokeWeight: 4,
         geodesic: true,
         clickable: false,
         zIndex: 4,
       });
       previewPolylineRef.current = previewLine;
+
+      const previewPoly = new googleLib.maps.Polygon({
+        ...POLYGON_BASE,
+        ...getScopePolygonOptions(currentScopeRef.current),
+        map,
+        clickable: false,
+        editable: false,
+        zIndex: 3,
+      });
+      previewPoly.setPath([]);
+      previewPolygonRef.current = previewPoly;
 
       // Apply initial zones
       const initZones = initialZonesRef.current;
@@ -441,11 +508,14 @@ export default function YardMap({
       }
       zonesRef.current.forEach((z) => {
         z.listeners.forEach((l) => l.remove());
+        z.markers.forEach((m) => m.setMap(null));
         z.polygon.setMap(null);
       });
       zonesRef.current = [];
       previewPolylineRef.current?.setMap(null);
       previewPolylineRef.current = null;
+      previewPolygonRef.current?.setMap(null);
+      previewPolygonRef.current = null;
       mapClickListenerRef.current?.remove();
       mapClickListenerRef.current = null;
       vertexMarkersRef.current.forEach((m) => m.setMap(null));
@@ -461,7 +531,9 @@ export default function YardMap({
     vertexMarkersRef.current = [];
     drawingVerticesRef.current = [];
     previewPolylineRef.current?.setPath([]);
+    previewPolygonRef.current?.setPath([]);
     setVertexCount(0);
+    setDrawTick((n) => n + 1);
   }, []);
 
   const handleLocateMe = React.useCallback(() => {
@@ -488,7 +560,7 @@ export default function YardMap({
         const map = mapRef.current;
         if (!map) return;
         map.panTo({ lat, lng });
-        map.setZoom(Math.max(map.getZoom() ?? 18, 18));
+        map.setZoom(19);
       },
       () => {
         setLocating(false);
@@ -502,6 +574,7 @@ export default function YardMap({
   const clearAllZones = React.useCallback(() => {
     zonesRef.current.forEach((z) => {
       z.listeners.forEach((l) => l.remove());
+      z.markers.forEach((m) => m.setMap(null));
       z.polygon.setMap(null);
     });
     zonesRef.current = [];
@@ -530,7 +603,7 @@ export default function YardMap({
         clickable: true,
       });
       poly.setPath(coords.map((c) => new googleRef.current!.maps.LatLng(c.lat, c.lng)));
-      const zone: ZoneData = { polygon: poly, listeners: [] };
+      const zone: ZoneData = { polygon: poly, listeners: [], markers: [] };
 
       // Attach path-change listeners for this zone
       if (emitAllZonesRef.current) {
@@ -541,12 +614,31 @@ export default function YardMap({
           listenersRef.current.push(l);
         });
       }
-      // Click to select for editing
-      poly.addListener("click", () => {
-        zonesRef.current.forEach((z) => z.polygon.setEditable(false));
-        poly.setEditable(true);
-        setDrawingEnabled(false);
-      });
+      const path = poly.getPath();
+      for (let i = 0; i < path.getLength(); i += 1) {
+        const marker = new googleRef.current.maps.Marker({
+          position: path.getAt(i),
+          map: mapRef.current,
+          draggable: true,
+          optimized: false,
+          icon: vertexIcon(googleRef.current, compactRef.current),
+          clickable: true,
+          zIndex: 6,
+          cursor: "grab",
+        });
+        const index = i;
+        const dragListener = marker.addListener("drag", () => {
+          const pos = marker.getPosition();
+          if (!pos) return;
+          poly.getPath().setAt(index, pos);
+        });
+        const dragEndListener = marker.addListener("dragend", () => {
+          emitAllZonesRef.current?.();
+        });
+        zone.listeners.push(dragListener, dragEndListener);
+        listenersRef.current.push(dragListener, dragEndListener);
+        zone.markers.push(marker);
+      }
 
       zonesRef.current.push(zone);
     }
@@ -564,7 +656,11 @@ export default function YardMap({
       if (!map || !googleLib) return;
 
       // Toggle gesture handling for mobile
-      map.setOptions({ gestureHandling: enabled ? "greedy" : "cooperative" });
+      drawingEnabledRef.current = enabled;
+      map.setOptions({
+        gestureHandling: enabled ? "greedy" : "cooperative",
+        disableDoubleClickZoom: true,
+      });
 
       // Remove any existing click listener
       mapClickListenerRef.current?.remove();
@@ -585,32 +681,45 @@ export default function YardMap({
           drawingVerticesRef.current = vertices;
           setVertexCount(vertices.length);
 
-          // Add a marker at this vertex
-          const isFirst = vertices.length === 1;
+          const markerIndex = vertices.length - 1;
           const marker = new googleLib.maps.Marker({
             position: event.latLng,
             map,
-            icon: {
-              path: googleLib.maps.SymbolPath.CIRCLE,
-              scale: (isFirst ? 8 : 6) * (new URLSearchParams(window.location.search).get("compact") === "1" ? 1.4 : 1),
-              fillColor: isFirst ? "#22c55e" : "#ffffff",
-              fillOpacity: 1,
-              strokeColor: "#0f5132",
-              strokeWeight: 2,
-            },
-            clickable: false,
-            zIndex: 5,
+            draggable: true,
+            optimized: false,
+            icon: vertexIcon(googleLib, compactRef.current),
+            clickable: true,
+            zIndex: 6,
+            cursor: "grab",
+          });
+          marker.addListener("drag", () => {
+            const pos = marker.getPosition();
+            if (!pos) return;
+            drawingVerticesRef.current[markerIndex] = pos;
+            previewPolylineRef.current?.setPath(drawingVerticesRef.current);
+            if (drawingVerticesRef.current.length >= 3) {
+              previewPolygonRef.current?.setPath(drawingVerticesRef.current);
+            }
+            setDrawTick((n) => n + 1);
+            emitAllZonesRef.current?.();
           });
 
           vertexMarkersRef.current.push(marker);
 
-          // Update the preview polyline
           previewPolylineRef.current?.setPath(vertices);
+          if (vertices.length >= 3) {
+            previewPolygonRef.current?.setOptions(getScopePolygonOptions(currentScopeRef.current));
+            previewPolygonRef.current?.setPath(vertices);
+            emitAllZonesRef.current?.();
+          } else {
+            previewPolygonRef.current?.setPath([]);
+          }
         });
 
         mapClickListenerRef.current = listener;
       } else {
         clearDrawingState();
+        emitAllZonesRef.current?.();
       }
     },
     [clearDrawingState, closeShape]
@@ -675,6 +784,15 @@ export default function YardMap({
         currentScopeRef.current = scope;
         const opts = getScopePolygonOptions(scope);
         zonesRef.current.forEach((z) => z.polygon.setOptions(opts));
+        previewPolygonRef.current?.setOptions(opts);
+        return;
+      }
+
+      if (data.type === "YARD_LIVE_QUOTE") {
+        const price = typeof data.priceLabel === "string" ? data.priceLabel : null;
+        const measure = typeof data.measureLabel === "string" ? data.measureLabel : null;
+        setLivePriceLabel(price);
+        setLiveMeasureLabel(measure);
         return;
       }
 
@@ -717,17 +835,16 @@ export default function YardMap({
   // Read ?compact after mount so the server HTML and the first client render match (avoids React hydration error #418).
   const [isCompact, setIsCompact] = React.useState(false);
   React.useEffect(() => {
-    setIsCompact(new URLSearchParams(window.location.search).get("compact") === "1");
+    const compact = new URLSearchParams(window.location.search).get("compact") === "1";
+    compactRef.current = compact;
+    setIsCompact(compact);
   }, []);
-  const [hintVisible, setHintVisible] = React.useState(false);
   React.useEffect(() => {
     if (!drawingEnabled || !isCompact) return undefined;
-    setHintVisible(true);
-    const t = window.setTimeout(() => setHintVisible(false), 3500);
     const m = mapRef.current;
     const z = m?.getZoom();
     if (m && typeof z === "number" && z < 20) m.setZoom(20);
-    return () => window.clearTimeout(t);
+    return undefined;
   }, [drawingEnabled, isCompact]);
   const previewArea = React.useMemo(() => {
     // Same maths as pricing (computeAreaFromPath) summed across all zones, so Done matches the card.
@@ -736,7 +853,14 @@ export default function YardMap({
     const existing = zonesRef.current.reduce((sum, z) => sum + computeAreaFromPath(coordsFromPath(z.polygon.getPath())), 0);
     return Math.round(current + existing);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vertexCount]);
+  }, [vertexCount, drawTick, zoneCount]);
+  const previewPerimeter = React.useMemo(() => {
+    const v = drawingVerticesRef.current;
+    const current = v.length >= 2 ? computePerimeterFromPath(v.map((p) => ({ lat: roundCoord(p.lat()), lng: roundCoord(p.lng()) }))) : 0;
+    const existing = zonesRef.current.reduce((sum, z) => sum + computePerimeterFromPath(coordsFromPath(z.polygon.getPath())), 0);
+    return Math.round(current + existing);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vertexCount, drawTick, zoneCount]);
   const undoLastPoint = React.useCallback(() => {
     const v = drawingVerticesRef.current;
     if (!v.length) return;
@@ -744,17 +868,26 @@ export default function YardMap({
     const mk = vertexMarkersRef.current.pop();
     mk?.setMap(null);
     previewPolylineRef.current?.setPath(v);
+    previewPolygonRef.current?.setPath(v.length >= 3 ? v : []);
     setVertexCount(v.length);
+    setDrawTick((n) => n + 1);
+    emitAllZonesRef.current?.();
   }, []);
   const notifyDrawDone = React.useCallback(() => {
     if (isInIframe()) window.parent.postMessage({ type: "YARD_DRAW_DONE" }, window.location.origin);
   }, [isCompact]);
 
   const drawingStatusText = () => {
-    if (vertexCount === 0) return "Tap to place points on the map";
-    if (vertexCount < 3) return `${vertexCount} point${vertexCount > 1 ? "s" : ""} placed — keep tapping to outline`;
-    return `${vertexCount} points placed — tap "Done" to finish`;
+    if (vertexCount === 0) return "Tap corners of your yard";
+    if (vertexCount === 1) return "Tap 2 more corners to see price";
+    if (vertexCount === 2) return "Tap 1 more corner to see price";
+    return `${vertexCount} corners — drag to adjust`;
   };
+  const isPerimeterScope = currentScopeRef.current === "yard_hedge" || currentScopeRef.current === "gutter_clean";
+  const liveAreaReady = vertexCount >= 3 || zoneCount > 0;
+  const fallbackMeasureLabel = isPerimeterScope
+    ? `${previewPerimeter.toLocaleString()} m`
+    : `${previewArea.toLocaleString()} m²`;
 
   return (
     <div
@@ -804,13 +937,18 @@ export default function YardMap({
         style={{
           position: "absolute",
           top: 16,
-          left: 16,
-          right: 76,
+          left: 12,
+          right: 12,
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          zIndex: 4,
         }}
       >
         <input
           ref={searchInputRef}
           type="search"
+          data-testid="yard-map-search"
           placeholder={
             loadError
               ? "Search unavailable"
@@ -821,7 +959,8 @@ export default function YardMap({
           aria-label="Search address"
           disabled={!searchEnabled || Boolean(loadError)}
           style={{
-            width: "100%",
+            flex: 1,
+            minWidth: 0,
             borderRadius: 9999,
             border: "1px solid rgba(15,23,42,0.2)",
             padding: "12px 18px",
@@ -832,9 +971,121 @@ export default function YardMap({
             textOverflow: "ellipsis",
           }}
         />
+        <button
+          type="button"
+          onClick={handleLocateMe}
+          disabled={locating || Boolean(loadError)}
+          title="My location"
+          aria-label={locating ? "Locating…" : "My location"}
+          data-testid="yard-map-my-location"
+          style={{
+            flexShrink: 0,
+            width: 44,
+            height: 44,
+            borderRadius: 9999,
+            border: "1px solid rgba(15,23,42,0.12)",
+            background: "rgba(255,255,255,0.98)",
+            boxShadow: "0 8px 22px rgba(15,23,42,0.14)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: locating ? "wait" : "pointer",
+            padding: 0,
+          }}
+        >
+          {locating ? (
+            <svg
+              width="18" height="18" viewBox="0 0 24 24" fill="none"
+              stroke="#1C7C54" strokeWidth="2.5" strokeLinecap="round"
+              style={{ animation: "__ym_spin 0.8s linear infinite" }}
+            >
+              <path d="M12 3a9 9 0 1 0 9 9" />
+            </svg>
+          ) : (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C7C54" strokeWidth="2" strokeLinecap="round">
+              <circle cx="12" cy="12" r="3" fill="#1C7C54" fillOpacity="0.25" />
+              <circle cx="12" cy="12" r="8" />
+              <line x1="12" y1="2" x2="12" y2="5" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+              <line x1="2" y1="12" x2="5" y2="12" />
+              <line x1="19" y1="12" x2="22" y2="12" />
+            </svg>
+          )}
+        </button>
       </div>
+      {locateError && (
+        <div
+          data-testid="yard-map-locate-error"
+          style={{
+            position: "absolute",
+            top: 68,
+            left: 12,
+            right: 12,
+            background: "rgba(255,255,255,0.96)",
+            color: "#9f1239",
+            borderRadius: 12,
+            padding: "8px 12px",
+            fontSize: 12,
+            fontWeight: 600,
+            boxShadow: "0 6px 18px rgba(15,23,42,0.12)",
+            zIndex: 4,
+          }}
+        >
+          {locateError}
+        </div>
+      )}
+      {drawingEnabled && !liveAreaReady && !locateError && (
+        <div
+          data-testid="yard-map-draw-hint"
+          style={{
+            position: "absolute",
+            top: 68,
+            left: 12,
+            padding: "6px 12px",
+            borderRadius: 9999,
+            background: "rgba(15,23,42,0.72)",
+            color: "#fff",
+            fontSize: 12,
+            fontWeight: 500,
+            whiteSpace: "nowrap",
+            pointerEvents: "none",
+            zIndex: 4,
+          }}
+        >
+          {drawingStatusText()}
+        </div>
+      )}
+      {liveAreaReady && (
+        <div
+          data-testid="yard-map-live-quote"
+          style={{
+            position: "absolute",
+            top: locateError ? 108 : 68,
+            left: 12,
+            display: "flex",
+            alignItems: "baseline",
+            gap: 8,
+            padding: "8px 14px",
+            borderRadius: 9999,
+            background: "rgba(255,255,255,0.97)",
+            boxShadow: "0 10px 28px rgba(15,23,42,0.16)",
+            zIndex: 4,
+            pointerEvents: "none",
+            maxWidth: "calc(100% - 80px)",
+          }}
+        >
+          {livePriceLabel ? (
+            <span style={{ fontSize: 18, fontWeight: 700, color: "#12261E", letterSpacing: "-0.02em" }}>
+              {livePriceLabel}
+            </span>
+          ) : null}
+          <span style={{ fontSize: 13, fontWeight: 600, color: "#4C6157" }}>
+            {liveMeasureLabel || fallbackMeasureLabel}
+          </span>
+        </div>
+      )}
       {/* Zone count badge — below the search bar, left side */}
-      {!drawingEnabled && zoneCount > 0 && (
+      {!drawingEnabled && zoneCount > 0 && !liveAreaReady && (
         <div
           style={{
             position: "absolute",
@@ -866,6 +1117,9 @@ export default function YardMap({
         @keyframes __ym_spin { to { transform: rotate(360deg); } }
         #__MAP_ROOT__ .gm-style-cc { display: none !important; }
         #__MAP_ROOT__ .gm-style > div > a { display: none !important; }
+        #__MAP_ROOT__ .gm-compass, 
+        #__MAP_ROOT__ .gm-svpc,
+        #__MAP_ROOT__ img[alt="Google"] { display: none !important; }
         /* Defensive: suppress Google's native zoom / fullscreen / map-type / streetview
            controls in case they slip through the options API. We render our own. */
         #__MAP_ROOT__ .gm-bundled-control,
@@ -1145,57 +1399,23 @@ export default function YardMap({
         </div>
       )}
 
-      {/* Locate error toast */}
-      {locateError && (
-        <div
-          style={{
-            position: "absolute",
-            bottom: 32,
-            left: "50%",
-            transform: "translateX(-50%)",
-            background: "rgba(239,68,68,0.95)",
-            color: "#fff",
-            borderRadius: 9999,
-            padding: "6px 16px",
-            fontSize: 12,
-            fontWeight: 500,
-            whiteSpace: "nowrap",
-            boxShadow: "0 4px 14px rgba(239,68,68,0.3)",
-            zIndex: 4,
-            pointerEvents: "none",
-          }}
-        >
-          {locateError}
-        </div>
-      )}
-
       {drawingEnabled && isCompact && (
-        <>
           <div
+            data-testid="yard-map-draw-bar"
             style={{
-              position: "absolute", top: 72, left: "50%", transform: "translateX(-50%)",
-              padding: "6px 14px", borderRadius: 9999, background: "rgba(15,23,42,0.72)", color: "#fff",
-              fontSize: 13, fontWeight: 500, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 4,
-              opacity: hintVisible ? 1 : 0, transition: "opacity 600ms ease",
-            }}
-          >
-            Tap corners of your yard
-          </div>
-          <div
-            style={{
-              position: "absolute", left: 12, right: 12, bottom: "calc(env(safe-area-inset-bottom) + 12px)",
+              position: "absolute", left: 12, right: 12, bottom: "calc(env(safe-area-inset-bottom) + 44px)",
               display: "flex", alignItems: "center", gap: 8, padding: 8, borderRadius: 9999,
-              background: "rgba(255,255,255,0.82)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)",
-              boxShadow: "0 10px 40px rgba(0,0,0,0.18)", zIndex: 5,
+              background: "#ffffff",
+              boxShadow: "0 10px 40px rgba(0,0,0,0.22)", zIndex: 5,
               fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif',
             }}
           >
             <button type="button" onClick={undoLastPoint} disabled={vertexCount === 0} aria-label="Undo last point"
-              style={{ height: 48, padding: "0 16px", borderRadius: 9999, border: "none", background: "transparent", color: vertexCount === 0 ? "#94a3b8" : "#0f172a", fontSize: 15, fontWeight: 500 }}>
+              style={{ height: 48, padding: "0 16px", borderRadius: 9999, border: "1px solid #d7e7dd", background: "#ffffff", color: vertexCount === 0 ? "#94a3b8" : "#12261E", fontSize: 15, fontWeight: 600 }}>
               Undo
             </button>
-            <button type="button" onClick={() => { clearDrawingState(); clearAllZones(); }} aria-label="Clear"
-              style={{ height: 48, padding: "0 16px", borderRadius: 9999, border: "none", background: "transparent", color: "#0f172a", fontSize: 15, fontWeight: 500 }}>
+            <button type="button" onClick={() => { clearDrawingState(); clearAllZones(); emitAllZonesRef.current?.(); }} aria-label="Clear"
+              style={{ height: 48, padding: "0 16px", borderRadius: 9999, border: "1px solid #d7e7dd", background: "#ffffff", color: "#12261E", fontSize: 15, fontWeight: 600 }}>
               Clear
             </button>
             <button type="button"
@@ -1203,81 +1423,57 @@ export default function YardMap({
                 if (vertexCount >= 3) closeShape(); else setDrawingEnabled(false);
                 notifyDrawDone();
               }}
-              style={{ flex: 1, height: 48, borderRadius: 9999, border: "none", background: "#0f172a", color: "#fff", fontSize: 15, fontWeight: 600 }}>
+              style={{ flex: 1, height: 48, borderRadius: 9999, border: "none", background: "#1C7C54", color: "#fff", fontSize: 15, fontWeight: 700 }}>
               {vertexCount >= 3 ? `Done · ${previewArea.toLocaleString()} m²` : "Done"}
             </button>
           </div>
-        </>
       )}
       {drawingEnabled && !isCompact && (
         <div
+          data-testid="yard-map-draw-bar"
           style={{
-            position: "fixed",
-            bottom: 16,
+            position: "absolute",
             left: 16,
             right: 16,
-            padding: "10px 16px",
-            borderRadius: 12,
-            background: "rgba(15,81,50,0.92)",
-            color: "#fff",
-            fontSize: 12,
-            fontWeight: 500,
-            boxShadow: "0 10px 30px rgba(15,23,42,0.18)",
-            backdropFilter: "blur(4px)",
-            lineHeight: 1.5,
+            bottom: 44,
             display: "flex",
-            flexDirection: "column",
             alignItems: "center",
             gap: 8,
+            padding: 8,
+            borderRadius: 9999,
+            background: "#ffffff",
+            boxShadow: "0 10px 30px rgba(15,23,42,0.18)",
+            zIndex: 5,
           }}
         >
-          <span>{drawingStatusText()}</span>
-          {/* Centred button group: Done + clear icon close together */}
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <button
-              onClick={() => {
-                if (vertexCount >= 3) {
-                  closeShape();
-                } else {
-                  setDrawingEnabled(false);
-                }
-              }}
-              style={{
-                padding: "6px 20px",
-                borderRadius: 8,
-                border: "1px solid rgba(255,255,255,0.4)",
-                background: vertexCount >= 3 ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.15)",
-                color: vertexCount >= 3 ? "#0f5132" : "rgba(255,255,255,0.65)",
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              Done
-            </button>
-            <button
-              onClick={clearAllZones}
-              title="Clear all zones"
-              disabled={zoneCount === 0}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: 30,
-                height: 30,
-                borderRadius: 8,
-                border: "1px solid rgba(255,255,255,0.25)",
-                background: "rgba(255,255,255,0.08)",
-                color: zoneCount === 0 ? "rgba(255,255,255,0.25)" : "rgba(255,200,200,0.9)",
-                cursor: zoneCount === 0 ? "default" : "pointer",
-              }}
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="3 6 5 6 21 6" />
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-              </svg>
-            </button>
-          </div>
+          <button type="button" onClick={undoLastPoint} disabled={vertexCount === 0} aria-label="Undo last point"
+            style={{ height: 44, padding: "0 16px", borderRadius: 9999, border: "1px solid #d7e7dd", background: "#ffffff", color: vertexCount === 0 ? "#94a3b8" : "#12261E", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
+            Undo
+          </button>
+          <button type="button" onClick={() => { clearDrawingState(); clearAllZones(); emitAllZonesRef.current?.(); }} aria-label="Clear"
+            style={{ height: 44, padding: "0 16px", borderRadius: 9999, border: "1px solid #d7e7dd", background: "#ffffff", color: "#12261E", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
+            Clear
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (vertexCount >= 3) closeShape();
+              else setDrawingEnabled(false);
+            }}
+            style={{
+              flex: 1,
+              height: 44,
+              borderRadius: 9999,
+              border: "none",
+              background: "#1C7C54",
+              color: "#fff",
+              fontSize: 14,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            {vertexCount >= 3 ? `Done · ${previewArea.toLocaleString()} m²` : "Done"}
+          </button>
         </div>
       )}
     </div>
