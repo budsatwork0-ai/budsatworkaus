@@ -385,7 +385,7 @@ type ServiceOptionCopy = Partial<Record<ServiceType, { label: string; sublabel: 
 const HOME_COPY: ServiceOptionCopy = {
   windows:          { label: 'Window Cleaning',    sublabel: 'From $150' },
   cleaning:         { label: 'Home Cleaning',      sublabel: 'From $110' },
-  yard:             { label: 'Yard Care',          sublabel: 'From $79' },
+  yard:             { label: 'Yard Care',          sublabel: 'From $90' },
   dump:             { label: 'Removal & Delivery', sublabel: 'From $105' },
   auto:             { label: 'Car Detailing',      sublabel: `From $${autoFromPrice(99)}` },
   laundry_sneakers: { label: 'Laundry & Sneakers', sublabel: 'From $74' },

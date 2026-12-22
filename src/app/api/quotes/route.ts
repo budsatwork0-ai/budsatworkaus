@@ -19,6 +19,7 @@ const ADMIN_EMAIL = 'admin@budsatwork.com';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://budsatwork.com';
 import { recordAnalyticsEvent } from '@/lib/analytics/server';
 import { resolveLeadSource, coerceLeadSource } from '@/lib/leads/source';
+import { appendYardOutlineNotes, parseYardOutlineFromBody } from '@/lib/yard-outline';
 
 const SERVICE_LABELS: Record<string, string> = {
   windows: 'Window Cleaning',
@@ -236,11 +237,15 @@ export async function POST(request: NextRequest) {
   // Combine address + notes into a single field — quotes table has no
   // dedicated service_address column, so we prepend it to notes.
   // Soft-fail quotes carry the manual-review flag as the first line of notes (no schema change).
-  const combinedNotes = [
-    needsManualReview ? MANUAL_REVIEW_NOTE : '',
-    serviceAddress ? `Address: ${serviceAddress}` : '',
-    typeof body.notes === 'string' ? body.notes : '',
-  ].filter(Boolean).join('\n') || null;
+  const yardOutline = body.service_type === 'yard' ? parseYardOutlineFromBody(body) : null;
+  const combinedNotes = appendYardOutlineNotes(
+    [
+      needsManualReview ? MANUAL_REVIEW_NOTE : '',
+      serviceAddress ? `Address: ${serviceAddress}` : '',
+      typeof body.notes === 'string' ? body.notes : '',
+    ].filter(Boolean).join('\n') || null,
+    yardOutline,
+  );
 
   // Extract lead_id for post-insert linkage. UUID format validated here so the
   // INSERT never fails due to a malformed value arriving from the client.
@@ -297,6 +302,7 @@ export async function POST(request: NextRequest) {
       ndis_forward_email: ndisForwardEmail,
       ndis_estimated_hours: ndisEstimatedHoursNum,
       ndis_hourly_rate: ndisHourlyRateNum,
+      yard_sqm: yardOutline?.areaM2 ?? null,
     });
 
     if (error || !data) {
@@ -383,6 +389,14 @@ export async function POST(request: NextRequest) {
           quoteId: data.id,
           serviceAddress,
           dashboardUrl: `${SITE_URL}/dashboard/quotes`,
+          yardOutline: yardOutline
+            ? {
+                areaM2: yardOutline.areaM2,
+                perimeterM: yardOutline.perimeterM,
+                mapsUrl: yardOutline.mapsUrl,
+                zoneCount: yardOutline.zones.length,
+              }
+            : null,
         });
         resend.emails.send({ from: FROM_ADDRESS, to: ADMIN_EMAIL, subject, html }).catch((err) => {
           console.error('[email] admin_new_quote send failed:', err);

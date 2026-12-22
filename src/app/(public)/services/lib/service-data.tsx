@@ -15,7 +15,7 @@ import { autoFromPrice } from '@/lib/services-core/constants';
 export const SERVICES = [
   { key: 'windows',  label: 'Window Cleaning',      icon: <WindowIcon />, subtitle: 'Inside, outside, screens & tracks',       from: '$150' },
   { key: 'cleaning', label: 'Cleaning',             icon: <CleanIcon />,  subtitle: 'Regular, deep & move-out cleans',         from: '$110' },
-  { key: 'yard',     label: 'Yard Care',            icon: <LawnIcon />,   subtitle: 'Mowing, hedges & garden tidy-ups',         from: '$79' },
+  { key: 'yard',     label: 'Yard Care',            icon: <LawnIcon />,   subtitle: 'Mowing, hedges & garden tidy-ups',         from: '$90' },
   { key: 'dump',     label: 'Removal & Delivery',   icon: <TruckIcon />,  subtitle: 'Dump runs, deliveries & small moves',       from: '$105' },
   { key: 'auto',     label: 'Car Detailing',        icon: <CarIcon />,    subtitle: 'Express, interior & full details',          from: `$${autoFromPrice(99)}` },
   { key: 'laundry_sneakers', label: 'Laundry & Sneaker Care', icon: <ShoeIcon />, subtitle: 'Wash, fold & sneaker cleaning', from: '$74' },

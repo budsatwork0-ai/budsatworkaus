@@ -64,6 +64,7 @@ export interface CreateQuoteInput {
   ndis_forward_email: string | null;
   ndis_estimated_hours: number | null;
   ndis_hourly_rate: number | null;
+  yard_sqm?: number | null;
 }
 
 export interface QuoteListParams {

@@ -37,4 +37,27 @@ describe('email templates', () => {
     expect(email.html).not.toContain('undefined');
     expect(email.html).not.toContain('null');
   });
+
+  it('includes the drawn yard outline and satellite link on admin quote emails', () => {
+    const email = adminNewQuoteEmail({
+      customerName: 'Sarah Thompson',
+      customerEmail: 'sarah@example.com',
+      customerPhone: '0412 345 678',
+      serviceLabel: 'Yard Care',
+      total: 118,
+      quoteId: '80a3f7a6-e27f-4ced-8f7e-0e7615729387',
+      serviceAddress: '1 Example St, Logan',
+      dashboardUrl: 'https://budsatwork.com/dashboard/quotes',
+      yardOutline: {
+        areaM2: 420,
+        perimeterM: 86,
+        mapsUrl: 'https://www.google.com/maps/@-27.64,153.1,20z/data=!3m1!1e3',
+        zoneCount: 1,
+      },
+    });
+
+    expect(email.html).toContain('420 m²');
+    expect(email.html).toContain('Open satellite view');
+    expect(email.html).toContain('https://www.google.com/maps/@-27.64,153.1,20z/data=!3m1!1e3');
+  });
 });

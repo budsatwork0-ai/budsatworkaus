@@ -515,6 +515,12 @@ export type AdminNewQuoteParams = {
   quoteId: string;
   serviceAddress: string | null;
   dashboardUrl: string;
+  yardOutline?: {
+    areaM2: number;
+    perimeterM: number;
+    mapsUrl: string;
+    zoneCount: number;
+  } | null;
 };
 
 export function adminNewQuoteEmail({
@@ -526,6 +532,7 @@ export function adminNewQuoteEmail({
   quoteId,
   serviceAddress,
   dashboardUrl,
+  yardOutline,
 }: AdminNewQuoteParams): { subject: string; html: string } {
   const contactLine = [customerEmail, customerPhone]
     .map((value) => (typeof value === 'string' ? value.trim() : ''))
@@ -546,6 +553,11 @@ export function adminNewQuoteEmail({
         <div style="margin-top:8px;font-size:13px;color:${MUTED};">Quoted total</div>
         <div style="font-size:20px;font-weight:700;color:${PRIMARY};">$${total.toFixed(2)}</div>
         <div style="font-size:11px;color:${MUTED};margin-top:4px;">Quote #${quoteId.slice(0, 8).toUpperCase()}</div>
+        ${yardOutline ? `
+        <div style="margin-top:12px;font-size:13px;color:${MUTED};">Drawn yard outline</div>
+        <div style="font-size:15px;font-weight:600;color:${PRIMARY};">${yardOutline.areaM2.toLocaleString('en-AU')} m² · ${yardOutline.perimeterM.toLocaleString('en-AU')} m · ${yardOutline.zoneCount} zone${yardOutline.zoneCount === 1 ? '' : 's'}</div>
+        <div style="margin-top:8px;"><a href="${yardOutline.mapsUrl}" style="color:${PRIMARY};font-weight:600;">Open satellite view →</a></div>
+        ` : ''}
       </div>
       <a href="${dashboardUrl}" style="display:inline-block;background:${PRIMARY};color:#fff;text-decoration:none;border-radius:10px;padding:12px 24px;font-weight:600;font-size:15px;margin-bottom:16px;">
         Review &amp; approve →
