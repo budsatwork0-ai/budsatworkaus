@@ -26,12 +26,12 @@ export const MARKETING_SERVICES: Record<MarketingServiceKey, MarketingService> =
     key: 'windows',
     label: 'Window cleaning',
     shortLabel: 'Window cleaning',
-    from: 150, // job minimum (window price list)
-    href: '/services?service=windows',
+    from: 150, // job minimum (window price list) — not the Clear View package price
+    href: '/services?service=windows&offer=clear-view',
     title: 'Window Cleaning Logan & South Brisbane',
     tagline: 'Crystal clear results, inside and out',
     description:
-      'Window cleaning for homes and small properties across Logan and South Brisbane. We quote upfront and confirm the scope before any work begins.',
+      'Window cleaning for homes across Logan and South Brisbane, done by a trained crew of supervised NDIS participants. The Clear View Launch Package is $180 for 12 windows inside and out, plus tracks, with screens included. Other jobs are quoted upfront before any work begins.',
     inclusions: [
       'Interior and exterior glass options',
       'Frames, tracks, sills, and screens available',
@@ -39,7 +39,7 @@ export const MARKETING_SERVICES: Record<MarketingServiceKey, MarketingService> =
       'Quote-first pricing before you commit',
     ],
     schemaDescription:
-      'Professional window cleaning services in Logan and South Brisbane, QLD. Interior and exterior panes, tracks, sills, and screens.',
+      'Window cleaning in Logan and South Brisbane, QLD, by a supervised crew. Clear View Launch Package: 12 windows inside and out plus tracks for $180, with screens included. Custom quotes also available.',
   },
   cleaning: {
     key: 'cleaning',

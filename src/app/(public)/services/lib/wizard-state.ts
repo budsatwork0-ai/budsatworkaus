@@ -49,6 +49,8 @@ export function getInitialState(): WizardState {
     winStoreys: 1,
     winRows: [{ int: 12, ext: 12, tracks: 12, screens: 12, label: 'Ground' }],
     winSessionSeg: null,
+    offerId: null,
+    quarterlyPlan: false,
 
     commercialUplift: 1,
     commercialCleaningType: null,

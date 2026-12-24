@@ -1,4 +1,5 @@
-import { REFRESH_META_DESCRIPTION, REFRESH_OFFERS, SERVICES_REFRESH } from '@/app/ui/home/services-refresh-copy';
+import { CLEAR_VIEW_LAUNCH } from '@/lib/offers/clear-view-launch';
+import { REFRESH_OFFERS, SERVICES_REFRESH } from '@/app/ui/home/services-refresh-copy';
 
 const LEGACY_OFFERS = [
   {
@@ -66,9 +67,7 @@ export function LocalBusinessSchema() {
     '@type': 'LocalBusiness',
     '@id': 'https://budsatwork.com/#organization',
     name: 'Buds At Work',
-    description: SERVICES_REFRESH
-      ? REFRESH_META_DESCRIPTION
-      : 'Quote-first local services in Logan & South Brisbane: home cleaning, window cleaning, yard care, dump runs, car detailing, and NDIS-friendly support.',
+    description: 'Local services in Logan and South Brisbane. Window cleaning is done by a supervised crew. The Clear View Launch Package is $180 for 12 windows inside and out.',
     url: 'https://budsatwork.com',
     image: 'https://budsatwork.com/og-image.svg',
     email: 'admin@budsatwork.com',
@@ -105,7 +104,23 @@ export function LocalBusinessSchema() {
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
       name: 'Home & Property Services',
-      itemListElement: SERVICES_REFRESH ? REFRESH_OFFER_CATALOG : LEGACY_OFFERS,
+      itemListElement: [
+        {
+          '@type': 'Offer',
+          name: CLEAR_VIEW_LAUNCH.name,
+          price: String(CLEAR_VIEW_LAUNCH.price),
+          priceCurrency: 'AUD',
+          url: `https://budsatwork.com${CLEAR_VIEW_LAUNCH.href}`,
+          availability: 'https://schema.org/LimitedAvailability',
+          description: `${CLEAR_VIEW_LAUNCH.summary} ${CLEAR_VIEW_LAUNCH.guarantee} ${CLEAR_VIEW_LAUNCH.scarcity}`,
+          itemOffered: {
+            '@type': 'Service',
+            name: 'Window Cleaning',
+            areaServed: ['Logan', 'South Brisbane'],
+          },
+        },
+        ...(SERVICES_REFRESH ? REFRESH_OFFER_CATALOG : LEGACY_OFFERS),
+      ],
     },
     sameAs: [
       'https://www.facebook.com/people/Buds-At-Work/61579013228527/',

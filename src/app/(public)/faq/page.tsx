@@ -51,6 +51,10 @@ const faqs: { category: string; items: { q: string; a: React.ReactNode }[] }[] =
     category: 'Services',
     items: [
       {
+        q: 'What is the Clear View Launch Package?',
+        a: 'It is $180 for 12 windows, inside and out, plus the tracks, for homeowners in Logan and South Brisbane. Screens are cleaned too. You get a before-and-after photo report, priority rebooking, and a Meet the crew card. If a window is not streak-free, tell us within 7 days and we come back and re-clean it free. We are taking 2 launch bookings a week for the first 10 customers. A quarterly plan after that is $170 a visit. The work is done by a trained crew of supervised NDIS participants.',
+      },
+      {
         q: 'What areas do you service?',
         a: 'We cover Logan and South Brisbane — including Springwood, Beenleigh, Browns Plains, Loganholme, Daisy Hill, Slacks Creek, and surrounding suburbs. Not sure if we reach you? Drop us a message.',
       },

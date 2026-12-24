@@ -125,9 +125,11 @@ export default function ServicesCoverflow({ services, onActiveChange }: { servic
                 <h3 className="text-[22px] font-semibold leading-[1.1]" style={{ letterSpacing: '-0.02em' }}>{s.label}</h3>
                 <p className="mt-1.5 min-h-[2.5em] text-[13.5px] leading-snug text-white/85">{c.line}</p>
                 <div className="mt-3 flex items-center justify-between">
-                  {s.priceLine
-                    ? <span className="text-[12.5px] text-white/80">{s.priceLine}</span>
-                    : <span className="text-[12.5px] text-white/80">From <span className="font-semibold text-white">${s.from}</span></span>}
+                  {s.key === 'windows'
+                    ? <span className="text-[12.5px] text-white/80"><span className="font-semibold text-white">$180</span> launch package</span>
+                    : s.priceLine
+                      ? <span className="text-[12.5px] text-white/80">{s.priceLine}</span>
+                      : <span className="text-[12.5px] text-white/80">From <span className="font-semibold text-white">${s.from}</span></span>}
                   <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-neutral-900"><Arrow /></span>
                 </div>
               </div>

@@ -2,11 +2,13 @@ import Link from 'next/link';
 import { publicTheme } from '@/lib/design-system/themes';
 import { cx } from '@/app/ui/theme';
 import type { MarketingService } from '@/lib/marketing-services';
+import { ClearViewOfferCard } from '@/components/marketing/ClearViewOfferCard';
+import { CLEAR_VIEW_LAUNCH } from '@/lib/offers/clear-view-launch';
 
 export const WINDOW_CLEANING_TITLE = 'Window Cleaning in Logan & South Brisbane';
 
 export const WINDOW_CLEANING_DESCRIPTION =
-  'Window cleaning for homes and shopfronts in Logan and South Brisbane. Interior and exterior glass, tracks, sills, and flyscreens. Starting from $150.';
+  'Clear View Launch Package in Logan and South Brisbane: 12 windows inside and out, plus tracks, for $180. Screens included. Other window jobs start from $150.';
 
 /** Visible suburb list. Logan is the region; these are the places named on the page. */
 export const WINDOW_SERVICE_SUBURBS = [
@@ -107,7 +109,7 @@ function jsonLd(data: unknown) {
 function QuoteLink({ prominent = false }: { prominent?: boolean }) {
   return (
     <Link
-      href="/services?service=windows"
+      href={CLEAR_VIEW_LAUNCH.href}
       data-track="service_detail_quote_click"
       data-track-label="Window Cleaning in Logan & South Brisbane"
       className={cx(
@@ -116,7 +118,7 @@ function QuoteLink({ prominent = false }: { prominent?: boolean }) {
       )}
       style={{ background: publicTheme.color.accent }}
     >
-      Get a window cleaning quote <ArrowRightIcon />
+      Book the $180 clean <ArrowRightIcon />
     </Link>
   );
 }
@@ -199,11 +201,18 @@ export function WindowsLocalPage({ service }: { service: MarketingService }) {
             </p>
             <div className="mt-6">
               <QuoteLink prominent />
+              <p className="mt-3 text-sm">
+                <Link href="/services?service=windows" className="underline underline-offset-2" style={{ color: publicTheme.color.primary }}>
+                  Build a custom window quote
+                </Link>
+              </p>
               <p className="mt-3 text-xs" style={{ color: publicTheme.color.muted }}>
                 No payment until you review and confirm. A confirmed price is locked for 7 days.
               </p>
             </div>
           </section>
+
+          <ClearViewOfferCard id="clear-view-windows" track="windows_page_clear_view_card" />
 
           <section data-cursor-card className={cx('rounded-2xl p-6 md:p-7', publicTheme.glass)} aria-labelledby="windows-included">
             <h2 id="windows-included" className="mb-5 text-lg font-semibold" style={{ color: publicTheme.color.text }}>

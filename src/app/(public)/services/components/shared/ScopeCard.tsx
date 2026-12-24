@@ -149,7 +149,7 @@ export const ScopeCard = React.memo(function ScopeCard({
           : minutes > 0
           ? `~${fmtHrMin(minutes)}`
           : '';
-        const meta = [price > 0 ? `From ${fmtAUD(price)}` : '', sc.groupLine ? '' : time].filter(Boolean).join(' · ');
+        const meta = [sc.groupPriceLabel ? sc.groupPriceLabel : price > 0 ? `From ${fmtAUD(price)}` : '', sc.groupLine ? '' : time].filter(Boolean).join(' · ');
         return (
           <div className="-mx-4 -mt-4 mb-3">
             <div className={cls("relative w-full overflow-hidden", ALL_CARDS_SHELL && !photo ? "bg-gradient-to-br from-emerald-50/80 to-slate-50" : "bg-gradient-to-br from-emerald-50 to-emerald-100", PREMIUM_UI ? (ALL_CARDS_SHELL && !photo ? "h-36 rounded-t-[24px]" : "h-48 rounded-t-[24px]") : "h-32")}>

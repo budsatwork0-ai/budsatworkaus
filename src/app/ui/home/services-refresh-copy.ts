@@ -82,9 +82,9 @@ export const REFRESH_HOME_CARDS: RefreshHomeCard[] = [
   {
     key: 'windows',
     label: 'Window cleaning',
-    line: 'Inside, outside, screens and tracks.',
+    line: 'Clear View package: 12 windows, inside and out, for $180.',
     img: '/images/window-clean-after-hd.webp',
-    href: '/services?service=windows',
+    href: '/services?service=windows&offer=clear-view',
     priceKey: 'windows',
   },
   {

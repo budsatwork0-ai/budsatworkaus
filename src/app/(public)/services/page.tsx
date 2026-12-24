@@ -21,6 +21,13 @@ import { trackFunnelEvent } from '@/lib/analytics/quote-funnel';
 import type { AnalyticsEventData } from '@/lib/analytics/shared';
 import { SMALL_JOB_PAYMENT_COPY } from '@/lib/payments/pricing';
 import { BOOK_SERVICE_CTA } from '@/app/ui/home/flags';
+import {
+  CLEAR_VIEW_LAUNCH,
+  CLEAR_VIEW_QUOTE_NOTE,
+  CLEAR_VIEW_QUARTERLY_NOTE,
+  clearViewQuoteTotal,
+  clearViewWizardPatch,
+} from '@/lib/offers/clear-view-launch';
 import { ServicesFirstPaint } from '@/app/(public)/services/components/shared/ServicesFirstPaint';
 import StableMapSlot from '@/components/StableMapSlot';
 import YardZonesPreview from '@/components/YardZonesPreview';
@@ -1165,6 +1172,13 @@ function ServicesPageContent() {
     setActiveServiceId(null);
   }, [S.service]);
 
+  // Open the window calculator when the customer arrives on the launch package.
+  useEffect(() => {
+    if (S.offerId === CLEAR_VIEW_LAUNCH.id && S.step === 2 && S.service === 'windows') {
+      setActiveServiceId('windows_full');
+    }
+  }, [S.offerId, S.step, S.service]);
+
   // v4 (SERVICES_REFRESH): open straight onto the card carousel, so nobody has to pick a
   // service on step 1 first. "Change service" returns to step 1 only when the flag is off.
   useEffect(() => {
@@ -1364,7 +1378,7 @@ function ServicesPageContent() {
       'general';
     dispatch({
       type: 'merge',
-      value: { service: svc, scope: defaultScope, step: 2 },
+      value: { service: svc, scope: defaultScope, step: 2, offerId: null, quarterlyPlan: false },
     });
     setActiveServiceId(null);
 
@@ -1427,6 +1441,11 @@ function ServicesPageContent() {
       setActiveServiceId(null);
     }
 
+    if (S.context !== 'home' && S.offerId) {
+      set('offerId', null);
+      set('quarterlyPlan', false);
+    }
+
     // screens always 0 in commercial
     if (S.context === 'commercial' && S.service === 'windows') {
       const rs = S.winRows.map((r) => ({ ...r, screens: 0 }));
@@ -1444,6 +1463,7 @@ function ServicesPageContent() {
     const validServices: ServiceType[] = ['windows', 'cleaning', 'yard', 'dump', 'auto', 'laundry_sneakers'];
     if (validServices.includes(serviceParam as ServiceType)) {
       setUrlServiceHandled(true);
+      const offerParam = searchParams?.get('offer');
       // Clear URL parameter to prevent re-triggering. IMPORTANT: preserve the
       // existing history state (which carries our wizardStep marker), otherwise
       // we wipe out the back-navigation breadcrumbs the popstate handler relies
@@ -1451,10 +1471,14 @@ function ServicesPageContent() {
       if (typeof window !== 'undefined') {
         const url = new URL(window.location.href);
         url.searchParams.delete('service');
-        window.history.replaceState({ ...window.history.state }, '', url.pathname);
+        url.searchParams.delete('offer');
+        window.history.replaceState({ ...window.history.state }, '', url.pathname + url.search);
       }
       // Select the service and go to step 2
       selectService(serviceParam as ServiceType);
+      if (serviceParam === 'windows' && offerParam === CLEAR_VIEW_LAUNCH.query) {
+        dispatch({ type: 'merge', value: clearViewWizardPatch() });
+      }
       set('step', 2);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1982,7 +2006,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
     S.context === 'ndis' && (S.service === 'cleaning' || S.service === 'yard')
       ? Math.round((effectiveNdisHours || NDIS_MIN_HOURS) * ndisRateFor(S.ndisRateSlot, S.ndisRegion, ndisRateService))
       : null;
-  const effectivePrice = ndisHourlyPrice ?? routePriceOverride ?? scopedPricing.price;
+  const launchPrice = clearViewQuoteTotal(S);
+  const effectivePrice = launchPrice ?? ndisHourlyPrice ?? routePriceOverride ?? scopedPricing.price;
   const isSneakerLot = S.service === 'laundry_sneakers' && (S.scope === 'sneaker_lot' || (S.scope === 'sneaker_care' && S.sneakerTier === 'multi'));
   const isLaundryService = S.service === 'laundry_sneakers' && S.scope === 'laundry';
   const isSneakerService = S.service === 'laundry_sneakers' && S.scope === 'sneaker_care';
@@ -2229,6 +2254,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
     } else if (isSneakerService) {
       effectiveTotal = Math.max(SNEAKER_MIN + SNEAKER_FEE, effectiveTotal + SNEAKER_FEE);
     }
+    const launchNow = clearViewQuoteTotal(S);
+    if (launchNow != null) effectiveTotal = launchNow;
     if (!effectiveTotal || effectiveTotal <= 0) {
       toast.error('Unable to calculate a price. Please adjust your selections.');
       return;
@@ -2295,6 +2322,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           ndis_region: isNdisContext && ndisHourlyPrice !== null ? S.ndisRegion : null,
           notes: [
             S.notes || '',
+            clearViewQuoteTotal(S) != null ? CLEAR_VIEW_QUOTE_NOTE : '',
+            clearViewQuoteTotal(S) != null && S.quarterlyPlan ? CLEAR_VIEW_QUARTERLY_NOTE : '',
             S.preferredAvailability?.length
               ? `Availability: ${S.preferredAvailability.join(', ')}`
               : '',
@@ -2422,6 +2451,21 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
   };
 
   function renderPriceBreakdown() {
+    if (launchPrice != null) {
+      return (
+        <>
+          <div className="text-[11px] font-medium text-slate-700 mb-1">Price breakdown</div>
+          <S3_Row k="Clear View Launch Package" v={fmtAUD(launchPrice)} />
+          <S3_Row k="Screens" v="Included" />
+          <div className="h-[1px] bg-white/60 my-2" />
+          <S3_Row k="Total" v={fmtAUD(launchPrice)} bold />
+          <div className="text-[11px] text-slate-600 mt-2">
+            12 windows inside and out, plus tracks. Streak-free or we come back free within 7 days.
+          </div>
+        </>
+      );
+    }
+
     if (S.service === 'dump' && (S.scope === 'dump_transport' || S.scope === 'dump_delivery')) {
       const isTransport = S.scope === 'dump_transport';
       const quoteResult = isTransport
@@ -2812,6 +2856,29 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                       </div>
                     </div>
                   </section>
+                )}
+
+                {S.context === 'home' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectService('windows');
+                      dispatch({ type: 'merge', value: clearViewWizardPatch() });
+                    }}
+                    className="mb-4 w-full rounded-2xl px-4 py-4 text-left"
+                    style={{ background: 'var(--accent-soft)' }}
+                  >
+                    <span className="block text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--accent)' }}>
+                      Logan &amp; South Brisbane
+                    </span>
+                    <span className="mt-1 flex items-baseline justify-between gap-3">
+                      <span className="text-[16px] font-semibold text-slate-900">Clear View Launch Package</span>
+                      <span className="text-[22px] font-bold tabular-nums text-slate-900">$180</span>
+                    </span>
+                    <span className="mt-1 block text-[13px] leading-snug text-slate-600">
+                      12 windows inside and out, plus tracks. Screens included. Tap to book this package.
+                    </span>
+                  </button>
                 )}
 
                 <div className="mb-4 px-1">
@@ -3851,7 +3918,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                                 if (!inGroup.length) return rawScopes;
                                 const cur = keys.includes(S.scope as string) ? (S.scope as string) : keys[0];
                                 const base = rawScopes.find((x) => x.key === cur) || inGroup[0];
-                                const merged = { ...base, key: cur, label: group.label, groupLine: group.line, groupFrom: group.from, groupPhoto: group.photo, groupVariants: group.hideToggle ? undefined : group.variants.filter((v) => inGroup.some((x) => x.key === v.key)) };
+                                const merged = { ...base, key: cur, label: group.label, groupLine: launchPrice != null && S.service === 'windows' ? 'Clear View package, screens included' : group.line, groupFrom: launchPrice != null && S.service === 'windows' ? launchPrice : group.from, groupPriceLabel: launchPrice != null && S.service === 'windows' ? fmtAUD(launchPrice) : undefined, groupPhoto: group.photo, groupVariants: group.hideToggle ? undefined : group.variants.filter((v) => inGroup.some((x) => x.key === v.key)) };
                                 const firstIdx = rawScopes.findIndex((x) => keys.includes(x.key));
                                 const rest = rawScopes.filter((x) => !keys.includes(x.key));
                                 return [...rest.slice(0, firstIdx), merged, ...rest.slice(firstIdx)];

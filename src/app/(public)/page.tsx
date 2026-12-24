@@ -3,7 +3,6 @@ import HomePage from '@/app/ui/home/HomePage';
 import {
   REFRESH_HOME_KEYWORDS,
   REFRESH_HOME_OG,
-  REFRESH_META_DESCRIPTION,
   REFRESH_VIDEO_DESCRIPTION,
   SERVICES_REFRESH,
 } from '@/app/ui/home/services-refresh-copy';
@@ -14,15 +13,15 @@ export const metadata: Metadata = {
   // Brisbane"), which is brand-first and search-intent-aware. The root template
   // would otherwise turn this into the weaker "Home | Buds At Work".
   description: SERVICES_REFRESH
-    ? REFRESH_META_DESCRIPTION
-    : 'Quote-first local services in Logan & South Brisbane: home cleaning, window cleaning, yard care, dump runs, car detailing. NDIS-friendly support available.',
-  ...(SERVICES_REFRESH ? { keywords: [...REFRESH_HOME_KEYWORDS] } : {}),
+    ? 'Clear View Launch Package: 12 windows inside and out for $180 in Logan and South Brisbane, cleaned by a supervised crew. House cleaning, yard care and car detailing quoted online.'
+    : 'Clear View Launch Package: 12 windows inside and out for $180 in Logan and South Brisbane, cleaned by a supervised crew. Home cleaning, yard care, dump runs and car detailing quoted online.',
+  keywords: SERVICES_REFRESH
+    ? [...REFRESH_HOME_KEYWORDS, 'window cleaning Logan', 'window cleaning South Brisbane', 'Clear View Launch Package']
+    : ['window cleaning Logan', 'window cleaning South Brisbane', 'Clear View Launch Package', 'home cleaning Logan', 'Logan', 'South Brisbane'],
   alternates: { canonical: 'https://budsatwork.com' },
   openGraph: {
-    title: 'Buds At Work | Your Local Mates for Home Services',
-    description: SERVICES_REFRESH
-      ? REFRESH_HOME_OG
-      : 'Quote-first local services: cleaning, windows, yard care, dump runs, car detailing. NDIS-friendly. Logan & South Brisbane.',
+    title: 'Window cleaning in Logan & South Brisbane | $180 Clear View Package',
+    description: '12 windows inside and out, plus tracks, for $180. Screens included. Streak-free or we come back free. Logan and South Brisbane.',
   },
   ...(SERVICES_REFRESH
     ? {
