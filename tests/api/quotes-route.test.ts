@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -316,6 +316,111 @@ describe('POST /api/quotes', () => {
 
     const res = await POST(post({ customer_name: 'Sarah' })); // missing service_type/context
     expect(res.status).toBe(400);
+  });
+
+  it('accepts a quote with only name and phone, storing blank email and address as null', async () => {
+    getAuthUser.mockResolvedValue(null);
+    const client = makeClient({ quotes: [] });
+    createServiceClientSafe.mockReturnValue(client);
+    const { POST } = await import('@/app/api/quotes/route');
+
+    const res = await POST(post({
+      customer_name: 'Sarah Thompson',
+      customer_email: '   ',
+      customer_phone: '0412 345 678',
+      service_type: 'cleaning',
+      context: 'home',
+      total: 220,
+      service_address: '',
+    }));
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.quote.customer_email).toBeNull();
+    expect(body.quote.customer_phone).toBe('0412 345 678');
+    expect(body.quote.service_address).toBeNull();
+    expect(String(body.quote.notes ?? '')).not.toMatch(/undefined|Address:/);
+  });
+});
+
+describe('POST /api/quotes — Turnstile soft-fail (TURNSTILE_SOFT_FAIL)', () => {
+  const BASE = {
+    customer_name: 'Sarah Thompson',
+    customer_email: 'sarah@example.com',
+    service_type: 'cleaning',
+    context: 'home',
+    total: 220,
+  };
+  const FALLBACK = { turnstile_fallback: true, hp_company_website: '', form_elapsed_ms: 12_000 };
+
+  function post(body: Record<string, unknown>, ip: string) {
+    return new Request('https://app.test/api/quotes', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+      body: JSON.stringify(body),
+    }) as never;
+  }
+
+  beforeEach(() => {
+    getAuthUser.mockResolvedValue(null);
+    vi.stubEnv('TURNSTILE_SECRET_KEY', 'test-secret');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('rejects a token-less submit when the flag is off (unchanged behaviour)', async () => {
+    createServiceClientSafe.mockReturnValue(makeClient({ quotes: [] }));
+    const { POST } = await import('@/app/api/quotes/route');
+    const res = await POST(post({ ...BASE, ...FALLBACK }, '10.0.0.1'));
+    expect(res.status).toBe(400);
+  });
+
+  it('accepts a clean token-less fallback submit and flags it for manual review', async () => {
+    vi.stubEnv('TURNSTILE_SOFT_FAIL', '1');
+    createServiceClientSafe.mockReturnValue(makeClient({ quotes: [] }));
+    const { POST } = await import('@/app/api/quotes/route');
+    const res = await POST(post({ ...BASE, ...FALLBACK, notes: 'Two storeys' }, '10.0.0.2'));
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(String(body.quote.notes)).toMatch(/^\[MANUAL REVIEW\]/);
+    expect(String(body.quote.notes)).toContain('Two storeys');
+  });
+
+  it('rejects when the honeypot is filled', async () => {
+    vi.stubEnv('TURNSTILE_SOFT_FAIL', '1');
+    createServiceClientSafe.mockReturnValue(makeClient({ quotes: [] }));
+    const { POST } = await import('@/app/api/quotes/route');
+    const res = await POST(post({ ...BASE, ...FALLBACK, hp_company_website: 'http://spam' }, '10.0.0.3'));
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects when the form was submitted too fast', async () => {
+    vi.stubEnv('TURNSTILE_SOFT_FAIL', '1');
+    createServiceClientSafe.mockReturnValue(makeClient({ quotes: [] }));
+    const { POST } = await import('@/app/api/quotes/route');
+    const res = await POST(post({ ...BASE, ...FALLBACK, form_elapsed_ms: 1500 }, '10.0.0.4'));
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects a submit that did not come from the fallback button', async () => {
+    vi.stubEnv('TURNSTILE_SOFT_FAIL', '1');
+    createServiceClientSafe.mockReturnValue(makeClient({ quotes: [] }));
+    const { POST } = await import('@/app/api/quotes/route');
+    const res = await POST(post({ ...BASE }, '10.0.0.5'));
+    expect(res.status).toBe(400);
+  });
+
+  it('rate-limits token-less submits per IP (3 per hour)', async () => {
+    vi.stubEnv('TURNSTILE_SOFT_FAIL', '1');
+    createServiceClientSafe.mockReturnValue(makeClient({ quotes: [] }));
+    const { POST } = await import('@/app/api/quotes/route');
+    const statuses: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const res = await POST(post({ ...BASE, ...FALLBACK }, '10.0.0.6'));
+      statuses.push(res.status);
+    }
+    expect(statuses).toEqual([200, 200, 200, 400]);
   });
 });
 

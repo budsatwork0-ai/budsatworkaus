@@ -31,7 +31,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     })),
-    ...LOCAL_LANDING_PAGE_LIST.map((page) => ({
+    // These Logan URLs 301 to the canonical service pages. Keep the routes, omit the duplicates.
+    ...LOCAL_LANDING_PAGE_LIST.filter((page) => ![
+      'window-cleaning-logan',
+      'cleaning-logan',
+      'yard-care-logan',
+      'car-detailing-logan',
+    ].includes(page.slug)).map((page) => ({
       url: `${baseUrl}/services/${page.slug}`,
       lastModified: new Date(),
       changeFrequency: 'monthly' as const,

@@ -240,6 +240,8 @@ export async function POST(req: NextRequest) {
     time_spent_seconds,
     config_changes,
     quote_submitted,
+    analytics_session_id,
+    trigger,
   } = b;
 
   if (typeof session_id !== 'string' || !session_id) {
@@ -252,7 +254,13 @@ export async function POST(req: NextRequest) {
   const supabase = createServiceClientSafe();
   if (!supabase) return NextResponse.json({ ok: true });
 
-  await (supabase as any).from('quote_funnel_events').insert({
+  const analyticsSessionId =
+    typeof analytics_session_id === 'string' && analytics_session_id.trim()
+      ? analytics_session_id.trim().slice(0, 80)
+      : null;
+  const triggerValue = trigger === 'swipe' || trigger === 'tap' ? trigger : null;
+
+  const row: Record<string, unknown> = {
     session_id,
     event_name,
     service:            typeof service  === 'string'  ? service  : null,
@@ -261,7 +269,21 @@ export async function POST(req: NextRequest) {
     time_spent_seconds: typeof time_spent_seconds === 'number' ? Math.round(time_spent_seconds) : null,
     config_changes:     typeof config_changes     === 'number' ? Math.round(config_changes)     : null,
     quote_submitted:    typeof quote_submitted    === 'boolean' ? quote_submitted : null,
-  });
+  };
+  if (analyticsSessionId) row.analytics_session_id = analyticsSessionId;
+  if (triggerValue) row.trigger = triggerValue;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: insertError } = await (supabase as any).from('quote_funnel_events').insert(row);
+  // Older databases may not have the join/trigger columns yet — retry the
+  // original payload so funnel tracking never drops events during rollout.
+  if (insertError && (analyticsSessionId || triggerValue)) {
+    const legacyRow = { ...row };
+    delete legacyRow.analytics_session_id;
+    delete legacyRow.trigger;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (supabase as any).from('quote_funnel_events').insert(legacyRow);
+  }
 
   return NextResponse.json({ ok: true });
 }

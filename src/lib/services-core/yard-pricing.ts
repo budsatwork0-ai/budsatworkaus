@@ -116,17 +116,22 @@ export function computePerimeterFromPath(path: LatLng[]): number {
   return Math.max(0, Math.round(perimeter));
 }
 
-/** Minimum chargeable yard job — matches "Yard Care from $79" site copy. */
+/** Legacy garden / hedge / gutter callout floor. Mow and wash use their own mins. */
 export const YARD_CALLOUT_FLOOR = 79;
+/** Yard Care advertised starting price — lawn mowing minimum. */
+export const YARD_MOW_MIN = 90;
+/** Pressure-wash minimum so small patios don't underquote. */
+export const YARD_WASH_MIN = 150;
 
 type Tier = { limit?: number; rate: number };
 
-// Lawn mowing — calibrated to ~$100 @ 500 m², ~$160 @ 1000 m², ~$260 @ 2000 m².
+// Lawn mowing — $90 ≤200 m², ~$110 @ 350 m², ~$140 @ 600 m², ~$190 @ 1000 m².
 const LAWN_TIERS: Tier[] = [
-  { limit: 200, rate: 0.3 },
-  { limit: 800, rate: 0.14 },
-  { limit: 2000, rate: 0.1 },
-  { rate: 0.08 },
+  { limit: 200, rate: 0.45 },
+  { limit: 350, rate: 20 / 150 },
+  { limit: 600, rate: 0.12 },
+  { limit: 1000, rate: 0.125 },
+  { rate: 0.1 },
 ];
 
 // Garden tidy — calibrated to ~$170 @ 200 m², ~$310 @ 400 m², ~$610 @ 1000 m².
@@ -250,6 +255,7 @@ const buildPricingResult = (
   flags: DifficultyFlags | undefined,
   allowed: (keyof DifficultyFlags)[],
   opts?: YardPricingOptions,
+  floor: number = YARD_CALLOUT_FLOOR,
 ): PricingResult => {
   const safeSize = Math.max(0, size);
   const rate = pickTierRate(safeSize, tiers);
@@ -262,8 +268,8 @@ const buildPricingResult = (
       : 1);
 
   const priceBeforeFloor = basePrice * difficultyMultiplier * residentialMultiplier;
-  const minimumApplied = priceBeforeFloor < YARD_CALLOUT_FLOOR;
-  const finalPrice = Math.max(YARD_CALLOUT_FLOOR, Math.round(priceBeforeFloor));
+  const minimumApplied = priceBeforeFloor < floor;
+  const finalPrice = Math.max(floor, Math.round(priceBeforeFloor));
 
   return {
     size: safeSize,
@@ -280,7 +286,7 @@ export function priceLawn(
   flags?: DifficultyFlags,
   opts?: YardPricingOptions,
 ): PricingResult {
-  return buildPricingResult(areaM2, LAWN_TIERS, flags, ['overgrown', 'steepSlope', 'tightAccess', 'urgent'], opts);
+  return buildPricingResult(areaM2, LAWN_TIERS, flags, ['overgrown', 'steepSlope', 'tightAccess', 'urgent'], opts, YARD_MOW_MIN);
 }
 
 export function priceGarden(
@@ -296,7 +302,7 @@ export function pricePressure(
   flags?: DifficultyFlags,
   opts?: YardPricingOptions,
 ): PricingResult {
-  return buildPricingResult(areaM2, PRESSURE_TIERS, flags, ['overgrown', 'tightAccess', 'urgent'], opts);
+  return buildPricingResult(areaM2, PRESSURE_TIERS, flags, ['overgrown', 'tightAccess', 'urgent'], opts, YARD_WASH_MIN);
 }
 
 export function priceHedges(
@@ -335,7 +341,8 @@ export function priceFromArea(area: number, opts?: YardPricingOptions): number {
   let price = priceFromTiers(area, tiers);
   price = applyResidentialMultipliers(price, opts);
   price = applyPropertyTypeMultiplier(price, opts);
-  return Math.max(YARD_CALLOUT_FLOOR, Math.round(price));
+  const floor = profile === 'garden' ? YARD_CALLOUT_FLOOR : YARD_MOW_MIN;
+  return Math.max(floor, Math.round(price));
 }
 
 export function estimateRange(
@@ -343,9 +350,14 @@ export function estimateRange(
   opts?: YardPricingOptions,
 ): { low: number; high: number } {
   const price = priceFromArea(area, opts);
+  const floor = opts?.scope === 'blast_and_shine'
+    ? YARD_WASH_MIN
+    : opts?.scope === 'yard_leaves' || opts?.scope === 'yard_hedge' || opts?.scope === 'gutter_clean'
+      ? YARD_CALLOUT_FLOOR
+      : YARD_MOW_MIN;
   return {
-    low: Math.max(YARD_CALLOUT_FLOOR, Math.round(price * 0.9)),
-    high: Math.max(YARD_CALLOUT_FLOOR, Math.round(price * 1.15)),
+    low: Math.max(floor, Math.round(price * 0.9)),
+    high: Math.max(floor, Math.round(price * 1.15)),
   };
 }
 

@@ -349,8 +349,11 @@ export default function SponsorModal({ open, onClose }: Props) {
                     </label>
 
                     <button
+                      type="button"
                       onClick={handleSubmit}
                       disabled={submitting}
+                      data-track="get_involved_sponsor_submit"
+                      data-track-label="Send enquiry"
                       className="w-full py-3.5 px-5 rounded-2xl font-semibold text-white shadow-[0_12px_30px_rgba(20,83,45,0.25)] transition-all hover:shadow-[0_16px_40px_rgba(20,83,45,0.3)] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
                       style={{ backgroundColor: brand.primary }}
                     >

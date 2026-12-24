@@ -262,7 +262,13 @@ export function estimateForScope(
   }
 
   if (service === 'yard') {
-    params = { ...params, yard_area: S.yardArea ?? (params as any).yard_area };
+    params = {
+      ...params,
+      yard_area: S.yardArea ?? (params as any).yard_area,
+      yard_perimeter: S.yardPerimeter ?? (params as any).yard_perimeter ?? 0,
+      ...(scopeKey === 'yard_hedge' && (S.yardPerimeter ?? 0) > 0 ? { hedge_m: S.yardPerimeter ?? 0 } : {}),
+      ...(scopeKey === 'gutter_clean' && (S.yardPerimeter ?? 0) > 0 ? { gutter_m: S.yardPerimeter ?? 0 } : {}),
+    };
   }
 
   // Add laundry/sneaker tier values for laundry_sneakers service
@@ -425,6 +431,9 @@ export function computeScopeMinutes(S: WizardState, service: ServiceType, scopeK
     const paramsWithArea = {
       ...params,
       yard_area: S.yardArea ?? (params as any).yard_area,
+      yard_perimeter: S.yardPerimeter ?? (params as any).yard_perimeter ?? 0,
+      ...(scopeKey === 'yard_hedge' && (S.yardPerimeter ?? 0) > 0 ? { hedge_m: S.yardPerimeter ?? 0 } : {}),
+      ...(scopeKey === 'gutter_clean' && (S.yardPerimeter ?? 0) > 0 ? { gutter_m: S.yardPerimeter ?? 0 } : {}),
     };
     const yardCondMap: Record<'light' | 'standard' | 'heavy', number> = {
       light: 0.9,
@@ -673,7 +682,13 @@ export const computeMins = (S: WizardState, service: ServiceType, scopeKey: Scop
             ...(scopePresetFor('yard', scopeKey, S.context) || {}),
           };
     const yard = computeYardQuote(
-      { ...activeParams, yard_area: S.yardArea ?? (activeParams as any).yard_area },
+      {
+        ...activeParams,
+        yard_area: S.yardArea ?? (activeParams as any).yard_area,
+        yard_perimeter: S.yardPerimeter ?? (activeParams as any).yard_perimeter ?? 0,
+        ...(scopeKey === 'yard_hedge' && (S.yardPerimeter ?? 0) > 0 ? { hedge_m: S.yardPerimeter ?? 0 } : {}),
+        ...(scopeKey === 'gutter_clean' && (S.yardPerimeter ?? 0) > 0 ? { gutter_m: S.yardPerimeter ?? 0 } : {}),
+      },
       {
         scope: scopeKey,
         isTwoStoreyGutter: S.secondStorey,

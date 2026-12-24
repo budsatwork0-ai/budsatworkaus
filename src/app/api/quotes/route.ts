@@ -11,6 +11,7 @@ import {
 import { getResendClient, FROM_ADDRESS } from '@/lib/email/resend';
 import { quoteReceivedEmail, ndisForwardQuoteEmail, adminNewQuoteEmail } from '@/lib/email/templates';
 import { createQuoteRepository } from '@/lib/quotes/repository';
+import { evaluateTurnstileSoftFail, MANUAL_REVIEW_NOTE } from '@/lib/quotes/turnstile-soft-fail';
 import { quoteWorkspace, resolveQuoteWorkspace } from '@/lib/quotes/workspace';
 import { assertWorkspaceCompatibility, withWorkspaceContext } from '@/lib/workspace/server';
 
@@ -18,6 +19,7 @@ const ADMIN_EMAIL = 'admin@budsatwork.com';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://budsatwork.com';
 import { recordAnalyticsEvent } from '@/lib/analytics/server';
 import { resolveLeadSource, coerceLeadSource } from '@/lib/leads/source';
+import { appendYardOutlineNotes, parseYardOutlineFromBody } from '@/lib/yard-outline';
 
 const SERVICE_LABELS: Record<string, string> = {
   windows: 'Window Cleaning',
@@ -130,12 +132,23 @@ export async function POST(request: NextRequest) {
   // Cloudflare Turnstile check for anonymous submissions. Authenticated users
   // skip the captcha — they've already cleared one at sign-up. No-op when
   // TURNSTILE_SECRET_KEY isn't configured (local dev).
+  //
+  // Soft-fail (TURNSTILE_SOFT_FAIL=1, off by default): a token-less submit from the
+  // client fallback button is accepted only if it passes the honeypot, time-on-form
+  // and per-IP checks in evaluateTurnstileSoftFail; it is then flagged for manual review.
+  let needsManualReview = false;
   if (!authUser) {
-    const tsCheck = await verifyTurnstile(
-      typeof body.turnstileToken === 'string' ? body.turnstileToken : null
-    );
-    if (!tsCheck.ok) {
-      return NextResponse.json({ error: tsCheck.error }, { status: tsCheck.status });
+    const softFail = await evaluateTurnstileSoftFail(body, getClientIp(request));
+    if (softFail.accepted) {
+      needsManualReview = true;
+      console.warn('[api/quotes] Accepted token-less quote via Turnstile soft-fail; flagged for manual review');
+    } else {
+      const tsCheck = await verifyTurnstile(
+        typeof body.turnstileToken === 'string' ? body.turnstileToken : null
+      );
+      if (!tsCheck.ok) {
+        return NextResponse.json({ error: tsCheck.error }, { status: tsCheck.status });
+      }
     }
   }
 
@@ -165,7 +178,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Service not available for this context' }, { status: 400 });
   }
 
-  if (body.customer_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.customer_email as string)) {
+  const customerEmail =
+    typeof body.customer_email === 'string' && body.customer_email.trim()
+      ? body.customer_email.trim()
+      : null;
+  const customerPhone =
+    typeof body.customer_phone === 'string' && body.customer_phone.trim()
+      ? body.customer_phone.trim()
+      : null;
+  const serviceAddress =
+    typeof body.service_address === 'string' && body.service_address.trim()
+      ? body.service_address.trim()
+      : null;
+
+  if (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
     return NextResponse.json({ error: 'Invalid customer_email format' }, { status: 400 });
   }
 
@@ -210,10 +236,16 @@ export async function POST(request: NextRequest) {
 
   // Combine address + notes into a single field — quotes table has no
   // dedicated service_address column, so we prepend it to notes.
-  const combinedNotes = [
-    body.service_address ? `Address: ${body.service_address}` : '',
-    typeof body.notes === 'string' ? body.notes : '',
-  ].filter(Boolean).join('\n') || null;
+  // Soft-fail quotes carry the manual-review flag as the first line of notes (no schema change).
+  const yardOutline = body.service_type === 'yard' ? parseYardOutlineFromBody(body) : null;
+  const combinedNotes = appendYardOutlineNotes(
+    [
+      needsManualReview ? MANUAL_REVIEW_NOTE : '',
+      serviceAddress ? `Address: ${serviceAddress}` : '',
+      typeof body.notes === 'string' ? body.notes : '',
+    ].filter(Boolean).join('\n') || null,
+    yardOutline,
+  );
 
   // Extract lead_id for post-insert linkage. UUID format validated here so the
   // INSERT never fails due to a malformed value arriving from the client.
@@ -249,8 +281,8 @@ export async function POST(request: NextRequest) {
     const { data, error } = await repository.create({
       customer_id: authUser?.role === 'customer' ? authUser.id : null,
       customer_name: body.customer_name as string,
-      customer_email: body.customer_email as string | null | undefined,
-      customer_phone: body.customer_phone as string | null | undefined,
+      customer_email: customerEmail,
+      customer_phone: customerPhone,
       service_type: body.service_type as string,
       context: (body.context as string) || 'home',
       scope: body.scope as string | null | undefined,
@@ -261,7 +293,7 @@ export async function POST(request: NextRequest) {
       reviewed_total: null,
       status: 'submitted',
       payment_status: 'not_requested',
-      service_address: typeof body.service_address === 'string' ? body.service_address.trim() : null,
+      service_address: serviceAddress,
       notes: combinedNotes,
       source: leadSource,
       // NDIS-specific routing + pricing (null for non-NDIS quotes).
@@ -270,6 +302,7 @@ export async function POST(request: NextRequest) {
       ndis_forward_email: ndisForwardEmail,
       ndis_estimated_hours: ndisEstimatedHoursNum,
       ndis_hourly_rate: ndisHourlyRateNum,
+      yard_sqm: yardOutline?.areaM2 ?? null,
     });
 
     if (error || !data) {
@@ -319,7 +352,7 @@ export async function POST(request: NextRequest) {
         context: String(body.context),
         scope: typeof body.scope === 'string' ? body.scope : null,
         frequency: typeof body.frequency === 'string' ? body.frequency : 'none',
-        has_address: Boolean(typeof body.service_address === 'string' && body.service_address.trim()),
+        has_address: Boolean(serviceAddress),
         customer_type: authUser?.role ?? 'anonymous',
         source: leadSource,
         utm_source: typeof body.utm_source === 'string' ? body.utm_source : null,
@@ -328,7 +361,6 @@ export async function POST(request: NextRequest) {
     });
 
     // Send "quote received" confirmation email — fire and forget
-    const customerEmail = body.customer_email as string | undefined;
     if (customerEmail && data) {
       const resend = getResendClient();
       if (resend) {
@@ -350,13 +382,21 @@ export async function POST(request: NextRequest) {
       if (resend) {
         const { subject, html } = adminNewQuoteEmail({
           customerName: body.customer_name as string,
-          customerEmail: body.customer_email as string | null ?? null,
-          customerPhone: body.customer_phone as string | null ?? null,
+          customerEmail,
+          customerPhone,
           serviceLabel: SERVICE_LABELS[body.service_type as string] ?? String(body.service_type),
           total: submittedTotal,
           quoteId: data.id,
-          serviceAddress: typeof body.service_address === 'string' ? body.service_address.trim() : null,
+          serviceAddress,
           dashboardUrl: `${SITE_URL}/dashboard/quotes`,
+          yardOutline: yardOutline
+            ? {
+                areaM2: yardOutline.areaM2,
+                perimeterM: yardOutline.perimeterM,
+                mapsUrl: yardOutline.mapsUrl,
+                zoneCount: yardOutline.zones.length,
+              }
+            : null,
         });
         resend.emails.send({ from: FROM_ADDRESS, to: ADMIN_EMAIL, subject, html }).catch((err) => {
           console.error('[email] admin_new_quote send failed:', err);
@@ -382,7 +422,7 @@ export async function POST(request: NextRequest) {
           estimatedHours: ndisEstimatedHoursNum,
           hourlyRate: ndisHourlyRateNum,
           total: submittedTotal,
-          serviceAddress: typeof body.service_address === 'string' ? body.service_address.trim() : null,
+          serviceAddress,
           quoteId: data.id,
           notes: typeof body.notes === 'string' && body.notes.trim() ? body.notes.trim() : null,
         });

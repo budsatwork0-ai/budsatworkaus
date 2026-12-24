@@ -13,6 +13,7 @@ import ServicesCoverflow from './ServicesCoverflow';
 import BeforeAfterSlider from './BeforeAfterSlider';
 import type { CarouselService } from './ServicesCarousel';
 import { HOME_FOUNDING_STORY } from './flags';
+import { REFRESH_SERVICES_INTRO, SERVICES_REFRESH } from './services-refresh-copy';
 
 const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], display: 'swap', preload: false });
 
@@ -292,7 +293,7 @@ function Craft({ services }: { services: CarouselService[] }) {
         </h2>
         <div className="flex items-end justify-between gap-6 md:col-span-4 md:flex-col md:items-end md:justify-end md:text-right">
           <p className="max-w-[16rem] text-[15px] leading-relaxed" style={{ color: INK_SOFT, fontFamily: SANS }}>
-            Practical services to make your life easier, priced upfront.
+            {SERVICES_REFRESH ? REFRESH_SERVICES_INTRO : 'Practical services to make your life easier, priced upfront.'}
           </p>
           <p className="shrink-0 tabular-nums text-[13px] tracking-[0.12em]" style={{ fontFamily: MONO, color: INK_FAINT }} aria-hidden>
             <span style={{ color: INK }}>{pad(active + 1)}</span> / {pad(services.length)}
@@ -309,6 +310,26 @@ function Craft({ services }: { services: CarouselService[] }) {
       >
         <ServicesCoverflow services={services} onActiveChange={setActive} />
       </div>
+      {SERVICES_REFRESH && (
+        <nav aria-label="Service pages" className="mx-auto mt-8 flex max-w-7xl flex-wrap justify-center gap-x-4 gap-y-2 px-6 text-[15px] md:px-16">
+          {[
+            { href: '/services/windows', label: 'Window cleaning', track: 'homepage_window_learn_more' },
+            { href: '/services/cleaning', label: 'House cleaning', track: 'homepage_cleaning_learn_more' },
+            { href: '/services/yard', label: 'Yard care', track: 'homepage_yard_learn_more' },
+            { href: '/services/auto', label: 'Car detailing', track: 'homepage_auto_learn_more' },
+          ].map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              data-track={item.track}
+              className="font-medium"
+              style={{ color: ACC, fontFamily: SANS }}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      )}
     </section>
   );
 }
@@ -334,6 +355,11 @@ function Proof({ hd }: { hd: boolean }) {
             <Link href="/services?service=windows" data-track="homepage_proof_window_quote_click" className="mt-6 inline-flex items-center gap-2 text-[15px] font-medium" style={{ color: ACC, fontFamily: SANS }}>
               Get a window quote <span aria-hidden>→</span>
             </Link>
+            {SERVICES_REFRESH && (
+              <Link href="/services/windows" data-track="homepage_window_learn_more" className="mt-3 flex items-center gap-2 text-[15px] font-medium" style={{ color: ACC, fontFamily: SANS }}>
+                Learn more about window cleaning <span aria-hidden>→</span>
+              </Link>
+            )}
           </div>
         </div>
         <div
@@ -357,6 +383,11 @@ function Proof({ hd }: { hd: boolean }) {
           <Link href="/services?service=windows" data-track="homepage_proof_window_quote_click" className="mt-6 inline-flex items-center gap-2 text-[15px] font-medium" style={{ color: ACC, fontFamily: SANS }}>
             Get a window quote <span aria-hidden>→</span>
           </Link>
+          {SERVICES_REFRESH && (
+            <Link href="/services/windows" data-track="homepage_window_learn_more" className="mt-3 flex items-center justify-end gap-2 text-[15px] font-medium" style={{ color: ACC, fontFamily: SANS }}>
+              Learn more about window cleaning <span aria-hidden>→</span>
+            </Link>
+          )}
         </div>
       </div>
     </section>

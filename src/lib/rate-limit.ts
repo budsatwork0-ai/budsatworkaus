@@ -23,6 +23,8 @@ export const ipRatelimit = createLimiter(5, '15 m');
 export const emailRatelimit = createLimiter(3, '1 h');
 // 10 quote submissions per IP per 15 minutes
 export const quoteSubmitRatelimit = createLimiter(10, '15 m');
+// 3 token-less (Turnstile soft-fail) quote submissions per IP per hour.
+export const quoteSoftFailRatelimit = createLimiter(3, '1 h');
 // 5 confirmation-email resends per IP per 15 minutes
 export const resendIpRatelimit = createLimiter(5, '15 m');
 // 3 confirmation-email resends per email per 15 minutes
@@ -33,6 +35,8 @@ export const trackRatelimit = createLimiter(120, '10 m');
 // 3 site-feedback submissions per IP per 15 minutes — enough for a real
 // bug-report-with-screenshot retry, tight enough to stop bucket flooding.
 export const feedbackRatelimit = createLimiter(3, '15 m');
+// 5 get-involved enquiries per IP per 15 minutes.
+export const getInvolvedEnquiryRatelimit = createLimiter(5, '15 m');
 
 export async function checkRateLimit(
   limiter: Ratelimit | null,

@@ -3,8 +3,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { SERVICES_REFRESH, refreshCardCopy } from './services-refresh-copy';
 
-export type CarouselService = { key: string; label: string; href: string; from: number | string; icon: React.ReactNode };
+export type CarouselService = {
+  key: string;
+  label: string;
+  href: string;
+  from: number | string;
+  icon: React.ReactNode;
+  /** Replaces "From $X" when the card has no current from-price (services refresh). */
+  priceLine?: string;
+};
 
 const GREEN = '#15803D';
 
@@ -18,6 +27,24 @@ export const COPY: Record<string, { img: string; line: string }> = {
   // Real service key is laundry_sneakers; without this the card fell back to the window photo + line.
   laundry_sneakers: { img: '/images/services/laundry-sneakers.webp', line: 'Fresh clothes and clean kicks, sorted.' },
 };
+
+/** Refresh cards use the live lineup. Legacy keys stay in COPY for the flag-off path. */
+export function serviceCardArt(key: string): { img: string; line: string } {
+  if (SERVICES_REFRESH) {
+    const refresh = refreshCardCopy(key);
+    if (refresh) return refresh;
+  }
+  return COPY[key] ?? COPY.windows;
+}
+
+function CardPrice({ service }: { service: CarouselService }) {
+  if (service.priceLine) {
+    return <span className="text-[12.5px] text-white/80">{service.priceLine}</span>;
+  }
+  return (
+    <span className="text-[12.5px] text-white/80">From <span className="font-semibold text-white">${service.from}</span></span>
+  );
+}
 
 const Arrow = ({ dir = 'right' }: { dir?: 'left' | 'right' }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={dir === 'left' ? { transform: 'scaleX(-1)' } : undefined}>
@@ -98,7 +125,7 @@ export default function ServicesCarousel({ services }: { services: CarouselServi
         style={{ WebkitOverflowScrolling: 'touch', paddingInline: 'calc(50% - min(36vw, 135px))' }}
       >
         {services.map((s, i) => {
-          const c = COPY[s.key] ?? COPY.windows;
+          const c = serviceCardArt(s.key);
           return (
             <div
               key={s.key}
@@ -120,11 +147,9 @@ export default function ServicesCarousel({ services }: { services: CarouselServi
                     <h3 className="text-[22px] font-semibold leading-[1.1]" style={{ letterSpacing: '-0.02em' }}>{s.label}</h3>
                     <p className="mt-1.5 text-[13.5px] leading-snug text-white/85">{c.line}</p>
                     <div className="mt-3 flex items-center justify-between">
-                      <span className="text-[12.5px] text-white/80">
-                        {s.key === 'windows'
-                          ? <><span className="font-semibold text-white">$180</span> launch package</>
-                          : <>From <span className="font-semibold text-white">${s.from}</span></>}
-                      </span>
+                      {s.key === 'windows'
+                        ? <span className="text-[12.5px] text-white/80"><span className="font-semibold text-white">$180</span> launch package</span>
+                        : <CardPrice service={s} />}
                       <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-neutral-900"><Arrow /></span>
                     </div>
                   </div>

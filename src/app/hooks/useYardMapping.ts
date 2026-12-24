@@ -161,6 +161,7 @@ export function useYardMapping({
       const nextYardParams = {
         ...currentYardParams,
         [measurement.field]: measurementValue,
+        yard_perimeter: perimeter,
         // yard_area is a fallback the engine also accepts. Always stamp it so
         // a scope switch (e.g. mow → blast) still has an area to read from.
         ...(measurement.mode === 'area' ? { yard_area: measurementValue } : {}),
@@ -451,7 +452,7 @@ export function useYardMapping({
     }
     computeAndCommit(zones);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeYardJob?.job_id, context, scope, postZonesToIframe, postMessageToIframe, computeAndCommit, set]);
+  }, [activeYardJob?.job_id, context, scope, secondStorey, postZonesToIframe, postMessageToIframe, computeAndCommit, set]);
 
   return {
     iframeRef,

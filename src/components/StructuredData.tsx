@@ -1,4 +1,65 @@
 import { CLEAR_VIEW_LAUNCH } from '@/lib/offers/clear-view-launch';
+import { REFRESH_OFFERS, SERVICES_REFRESH } from '@/app/ui/home/services-refresh-copy';
+
+const LEGACY_OFFERS = [
+  {
+    '@type': 'Offer',
+    itemOffered: {
+      '@type': 'Service',
+      name: 'Home Cleaning',
+      description: 'Professional home and end-of-lease cleaning services',
+    },
+  },
+  {
+    '@type': 'Offer',
+    itemOffered: {
+      '@type': 'Service',
+      name: 'Window Cleaning',
+      description: 'Single and multi-storey window cleaning',
+    },
+  },
+  {
+    '@type': 'Offer',
+    itemOffered: {
+      '@type': 'Service',
+      name: 'Yard Care',
+      description: 'Mowing, edging, garden care, and light maintenance',
+    },
+  },
+  {
+    '@type': 'Offer',
+    itemOffered: {
+      '@type': 'Service',
+      name: 'Dump Runs',
+      description: 'Rubbish removal and item disposal services',
+    },
+  },
+  {
+    '@type': 'Offer',
+    itemOffered: {
+      '@type': 'Service',
+      name: 'Car Detailing',
+      description: 'Car cleaning and detailing packages',
+    },
+  },
+  {
+    '@type': 'Offer',
+    itemOffered: {
+      '@type': 'Service',
+      name: 'Laundry & Sneaker Care',
+      description: 'Wash, fold, and sneaker cleaning services',
+    },
+  },
+];
+
+const REFRESH_OFFER_CATALOG = REFRESH_OFFERS.map((offer) => ({
+  '@type': 'Offer',
+  itemOffered: {
+    '@type': 'Service',
+    name: offer.name,
+    description: offer.description,
+  },
+}));
 
 export function LocalBusinessSchema() {
   const structuredData = {
@@ -46,14 +107,6 @@ export function LocalBusinessSchema() {
       itemListElement: [
         {
           '@type': 'Offer',
-          itemOffered: {
-            '@type': 'Service',
-            name: 'Home Cleaning',
-            description: 'Professional home and end-of-lease cleaning services',
-          },
-        },
-        {
-          '@type': 'Offer',
           name: CLEAR_VIEW_LAUNCH.name,
           price: String(CLEAR_VIEW_LAUNCH.price),
           priceCurrency: 'AUD',
@@ -66,46 +119,7 @@ export function LocalBusinessSchema() {
             areaServed: ['Logan', 'South Brisbane'],
           },
         },
-        {
-          '@type': 'Offer',
-          itemOffered: {
-            '@type': 'Service',
-            name: 'Window Cleaning',
-            description: 'Custom window cleaning quotes for Logan and South Brisbane homes. Job minimum applies.',
-          },
-        },
-        {
-          '@type': 'Offer',
-          itemOffered: {
-            '@type': 'Service',
-            name: 'Yard Care',
-            description: 'Mowing, edging, garden care, and light maintenance',
-          },
-        },
-        {
-          '@type': 'Offer',
-          itemOffered: {
-            '@type': 'Service',
-            name: 'Dump Runs',
-            description: 'Rubbish removal and item disposal services',
-          },
-        },
-        {
-          '@type': 'Offer',
-          itemOffered: {
-            '@type': 'Service',
-            name: 'Car Detailing',
-            description: 'Car cleaning and detailing packages',
-          },
-        },
-        {
-          '@type': 'Offer',
-          itemOffered: {
-            '@type': 'Service',
-            name: 'Laundry & Sneaker Care',
-            description: 'Wash, fold, and sneaker cleaning services',
-          },
-        },
+        ...(SERVICES_REFRESH ? REFRESH_OFFER_CATALOG : LEGACY_OFFERS),
       ],
     },
     sameAs: [
