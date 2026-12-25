@@ -2,6 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { brand, cx, glass, glassSoft } from '../../ui/theme';
 import { ContactForm } from './ContactForm';
+import {
+  BUSINESS_EMAIL,
+  BUSINESS_HOURS_SUMMARY,
+  BUSINESS_PHONE_DISPLAY,
+  BUSINESS_PHONE_TEL,
+} from '@/lib/business-facts';
 
 export const metadata: Metadata = {
   title: 'Contact Us',
@@ -70,15 +76,16 @@ const contactMethods = [
   {
     icon: <MailIcon />,
     title: 'Email',
-    value: 'admin@budsatwork.com',
-    href: 'mailto:admin@budsatwork.com',
+    value: BUSINESS_EMAIL,
+    href: `mailto:${BUSINESS_EMAIL}`,
     description: 'Usually replied to within 2 hours',
   },
   {
     icon: <PhoneIcon />,
     title: 'Phone',
-    value: 'Business number coming soon',
-    description: 'Email is best while we set this up',
+    value: BUSINESS_PHONE_DISPLAY,
+    href: BUSINESS_PHONE_TEL,
+    description: 'Call during opening hours',
   },
   {
     icon: <MapPinIcon />,
@@ -89,8 +96,8 @@ const contactMethods = [
   {
     icon: <ClockIcon />,
     title: 'Hours',
-    value: 'Mon–Sat, 7am–5pm',
-    description: 'Flexible scheduling available',
+    value: 'Mon–Fri 7am–5pm',
+    description: BUSINESS_HOURS_SUMMARY,
   },
 ];
 

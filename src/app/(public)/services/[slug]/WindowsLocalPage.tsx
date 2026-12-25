@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { publicTheme } from '@/lib/design-system/themes';
 import { cx } from '@/app/ui/theme';
 import type { MarketingService } from '@/lib/marketing-services';
+import { RelatedServices } from '@/components/RelatedServices';
 
 export const WINDOW_CLEANING_TITLE = 'Window Cleaning in Logan & South Brisbane';
 
@@ -311,6 +312,8 @@ export function WindowsLocalPage({ service }: { service: MarketingService }) {
               </span>
             ))}
           </section>
+
+          <RelatedServices currentHref="/services/windows" />
         </div>
       </div>
     </>

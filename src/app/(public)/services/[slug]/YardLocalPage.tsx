@@ -93,6 +93,7 @@ export function YardLocalPage({ service }: { service: MarketingService }) {
       quoteLabel="Get a yard care quote"
       quoteHint="The quote opens straight into yard care."
       schemaDescription={service.schemaDescription}
+      currentHref="/services/yard"
     />
   );
 }

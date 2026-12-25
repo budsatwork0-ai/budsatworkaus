@@ -5,6 +5,7 @@ import { SCShell, SCSegment, SCStepper, SCCycle, SCMore, SCFooter } from './comp
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Toaster, toast } from 'sonner';
 import { sendGAEvent } from '@next/third-parties/google';
@@ -6129,7 +6130,18 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
 )}
 
 {/* Crawlable service guides sit below the quote builder so the top of /services stays clear. */}
-{SERVICES_REFRESH && S.step < 3 && <ServiceGuidesSection />}
+{SERVICES_REFRESH && S.step < 3 && (
+  <>
+    <ServiceGuidesSection />
+    <p className="mt-3 text-center text-sm text-slate-500">
+      Questions before you book?{' '}
+      <Link href="/contact" className="font-medium text-slate-700 underline-offset-2 hover:underline">
+        Contact us
+      </Link>
+      .
+    </p>
+  </>
+)}
 
 {/* Spacer for sticky footers */}
 {(S.step === 2 || S.step === 3) && (
