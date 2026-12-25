@@ -1,11 +1,124 @@
 # Buds at Work - robots.txt
+# Production also serves src/app/robots.ts. Keep both files aligned.
+
 User-agent: *
 Allow: /
-
-# Sitemap location
-Sitemap: https://budsatwork.com/sitemap.xml
-
-# Disallow admin/app routes
 Disallow: /dashboard
+Disallow: /crew
+Disallow: /portal
+Disallow: /api/
 Disallow: /account
 Disallow: /cart
+Disallow: /street
+Disallow: /yard-debug
+Disallow: /pay
+
+User-agent: GPTBot
+Allow: /
+Disallow: /dashboard
+Disallow: /crew
+Disallow: /portal
+Disallow: /api/
+Disallow: /account
+Disallow: /cart
+Disallow: /street
+Disallow: /yard-debug
+Disallow: /pay
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /dashboard
+Disallow: /crew
+Disallow: /portal
+Disallow: /api/
+Disallow: /account
+Disallow: /cart
+Disallow: /street
+Disallow: /yard-debug
+Disallow: /pay
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /dashboard
+Disallow: /crew
+Disallow: /portal
+Disallow: /api/
+Disallow: /account
+Disallow: /cart
+Disallow: /street
+Disallow: /yard-debug
+Disallow: /pay
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /dashboard
+Disallow: /crew
+Disallow: /portal
+Disallow: /api/
+Disallow: /account
+Disallow: /cart
+Disallow: /street
+Disallow: /yard-debug
+Disallow: /pay
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /dashboard
+Disallow: /crew
+Disallow: /portal
+Disallow: /api/
+Disallow: /account
+Disallow: /cart
+Disallow: /street
+Disallow: /yard-debug
+Disallow: /pay
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /dashboard
+Disallow: /crew
+Disallow: /portal
+Disallow: /api/
+Disallow: /account
+Disallow: /cart
+Disallow: /street
+Disallow: /yard-debug
+Disallow: /pay
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /dashboard
+Disallow: /crew
+Disallow: /portal
+Disallow: /api/
+Disallow: /account
+Disallow: /cart
+Disallow: /street
+Disallow: /yard-debug
+Disallow: /pay
+
+User-agent: Googlebot
+Allow: /
+Disallow: /dashboard
+Disallow: /crew
+Disallow: /portal
+Disallow: /api/
+Disallow: /account
+Disallow: /cart
+Disallow: /street
+Disallow: /yard-debug
+Disallow: /pay
+
+User-agent: Bingbot
+Allow: /
+Disallow: /dashboard
+Disallow: /crew
+Disallow: /portal
+Disallow: /api/
+Disallow: /account
+Disallow: /cart
+Disallow: /street
+Disallow: /yard-debug
+Disallow: /pay
+
+Sitemap: https://budsatwork.com/sitemap.xml

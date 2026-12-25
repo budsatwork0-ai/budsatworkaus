@@ -89,6 +89,7 @@ export function AutoLocalPage({ service }: { service: MarketingService }) {
       quoteLabel="Get a car detailing quote"
       quoteHint="The quote opens straight into car detailing."
       schemaDescription={service.schemaDescription}
+      currentHref="/services/auto"
     />
   );
 }

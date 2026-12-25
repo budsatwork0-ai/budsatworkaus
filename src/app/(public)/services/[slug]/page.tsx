@@ -9,6 +9,7 @@ import { WINDOW_CLEANING_DESCRIPTION, WINDOW_CLEANING_TITLE, WindowsLocalPage } 
 import { CleaningLocalPage, HOUSE_CLEANING_TITLE, houseCleaningDescription } from './CleaningLocalPage';
 import { YardLocalPage, YARD_CARE_TITLE, yardCareDescription } from './YardLocalPage';
 import { AutoLocalPage, CAR_DETAILING_TITLE, carDetailingDescription } from './AutoLocalPage';
+import { RelatedServices } from '@/components/RelatedServices';
 
 const WINDOWS_REFRESH = process.env.NEXT_PUBLIC_SERVICES_REFRESH === '1';
 
@@ -198,6 +199,15 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
                 We&apos;re building from the ground up, so we don&apos;t fake reviews. We focus on clear quoting, useful work, and local support.
               </p>
             </div>
+            <p className="mt-5 text-sm">
+              <Link
+                href={`/services/${landing.serviceKey}`}
+                className="font-medium hover:underline"
+                style={{ color: publicTheme.color.primary }}
+              >
+                See the {svc.shortLabel.toLowerCase()} guide
+              </Link>
+            </p>
           </aside>
         </div>
       </div>
@@ -340,6 +350,8 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
               </span>
             ))}
           </section>
+
+          <RelatedServices currentHref={`/services/${slug}`} />
         </div>
       </div>
     </>

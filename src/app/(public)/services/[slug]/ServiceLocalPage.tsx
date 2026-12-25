@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { publicTheme } from '@/lib/design-system/themes';
 import { cx } from '@/app/ui/theme';
+import { RelatedServices } from '@/components/RelatedServices';
 
 /** Visible suburb list. Logan is the region; these are the places named on the page. */
 export const LOCAL_SERVICE_SUBURBS = [
@@ -49,6 +50,7 @@ export type ServiceLocalPageProps = {
   quoteLabel: string;
   quoteHint: string;
   schemaDescription: string;
+  currentHref: string;
 };
 
 function CheckIcon() {
@@ -116,6 +118,7 @@ export function ServiceLocalPage({
   quoteLabel,
   quoteHint,
   schemaDescription,
+  currentHref,
 }: ServiceLocalPageProps) {
   const areaServed = ['Logan', ...LOCAL_SERVICE_SUBURBS];
   const includedId = `${testId}-included`;
@@ -304,6 +307,8 @@ export function ServiceLocalPage({
               </span>
             ))}
           </section>
+
+          <RelatedServices currentHref={currentHref} />
         </div>
       </div>
     </>

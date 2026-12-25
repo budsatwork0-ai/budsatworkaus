@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { brand } from "@/app/ui/theme";
+import { BUSINESS_EMAIL, BUSINESS_PHONE_DISPLAY, BUSINESS_PHONE_TEL } from "@/lib/business-facts";
 
 function FacebookIcon() {
   return (
@@ -162,10 +163,20 @@ export function Footer() {
                   Terms of Service
                 </Link>
               </li>
+              <li>
+                <Link href="/site-map" className="text-sm transition-opacity hover:opacity-75" style={{ color: brand.muted }}>
+                  Site map
+                </Link>
+              </li>
               <li className="pt-1 text-sm" style={{ color: brand.muted }}>Servicing Logan &amp; South Brisbane</li>
               <li>
-                <a href="mailto:admin@budsatwork.com" className="text-sm transition-opacity hover:opacity-75" style={{ color: brand.muted }}>
-                  admin@budsatwork.com
+                <a href={BUSINESS_PHONE_TEL} className="text-sm transition-opacity hover:opacity-75" style={{ color: brand.muted }}>
+                  {BUSINESS_PHONE_DISPLAY}
+                </a>
+              </li>
+              <li>
+                <a href={`mailto:${BUSINESS_EMAIL}`} className="text-sm transition-opacity hover:opacity-75" style={{ color: brand.muted }}>
+                  {BUSINESS_EMAIL}
                 </a>
               </li>
               <li>

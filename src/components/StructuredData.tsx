@@ -1,4 +1,13 @@
 import { REFRESH_META_DESCRIPTION, REFRESH_OFFERS, SERVICES_REFRESH } from '@/app/ui/home/services-refresh-copy';
+import {
+  BUSINESS_ABN,
+  BUSINESS_EMAIL,
+  BUSINESS_NAME,
+  BUSINESS_OPENING_HOURS,
+  BUSINESS_PHONE_E164,
+  BUSINESS_SAME_AS,
+  BUSINESS_URL,
+} from '@/lib/business-facts';
 
 const LEGACY_OFFERS = [
   {
@@ -65,17 +74,26 @@ export function LocalBusinessSchema() {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
     '@id': 'https://budsatwork.com/#organization',
-    name: 'Buds At Work',
+    name: BUSINESS_NAME,
     description: SERVICES_REFRESH
       ? REFRESH_META_DESCRIPTION
       : 'Quote-first local services in Logan & South Brisbane: home cleaning, window cleaning, yard care, dump runs, car detailing, and NDIS-friendly support.',
-    url: 'https://budsatwork.com',
+    url: BUSINESS_URL,
     image: 'https://budsatwork.com/og-image.svg',
-    email: 'admin@budsatwork.com',
+    email: BUSINESS_EMAIL,
+    telephone: BUSINESS_PHONE_E164,
     identifier: {
       '@type': 'PropertyValue',
       name: 'ABN',
-      value: '56 890 024 059',
+      value: BUSINESS_ABN,
+    },
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: BUSINESS_PHONE_E164,
+      email: BUSINESS_EMAIL,
+      contactType: 'customer service',
+      areaServed: 'AU',
+      availableLanguage: 'English',
     },
     address: {
       '@type': 'PostalAddress',
@@ -88,30 +106,13 @@ export function LocalBusinessSchema() {
       'Loganholme', 'Daisy Hill', 'Slacks Creek',
     ].map((name) => ({ '@type': 'City', name, containedInPlace: { '@type': 'State', name: 'Queensland' } })),
     priceRange: '$$',
-    openingHoursSpecification: [
-      {
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-        opens: '07:00',
-        closes: '18:00',
-      },
-      {
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: ['Saturday'],
-        opens: '08:00',
-        closes: '16:00',
-      },
-    ],
+    openingHoursSpecification: BUSINESS_OPENING_HOURS,
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
       name: 'Home & Property Services',
       itemListElement: SERVICES_REFRESH ? REFRESH_OFFER_CATALOG : LEGACY_OFFERS,
     },
-    sameAs: [
-      'https://www.facebook.com/people/Buds-At-Work/61579013228527/',
-      'https://www.instagram.com/budsatwork_aus',
-      'https://www.tiktok.com/@buds.at.work',
-    ],
+    sameAs: [...BUSINESS_SAME_AS],
   };
 
   return (

@@ -89,6 +89,7 @@ export function CleaningLocalPage({ service }: { service: MarketingService }) {
       quoteLabel="Get a house cleaning quote"
       quoteHint="The quote opens straight into house cleaning."
       schemaDescription={service.schemaDescription}
+      currentHref="/services/cleaning"
     />
   );
 }
