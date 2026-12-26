@@ -295,7 +295,16 @@ export type WizardState = {
   /** Estimated hours selected in the NDIS hourly Step 2 (cleaning or yard). */
   ndisEstimatedHours: number;
   /** Where the NDIS hours came from — 'suggested' (auto) or 'manual' (user override). */
-  ndisHoursOrigin: 'suggested' | 'manual';
+  /** 'default' = fresh card showing the standard 2 hr minimum; 'suggested' = follows inputs; 'manual' = user +/-. */
+  ndisHoursOrigin: 'default' | 'suggested' | 'manual';
+  /**
+   * Per-card hours, so adjusting NDIS Cleaning never moves NDIS Yard Care (and vice versa).
+   * Both cards are rendered side by side in the carousel and share the property inputs.
+   */
+  ndisCleaningHoursOrigin: 'default' | 'suggested' | 'manual';
+  ndisYardHoursOrigin: 'default' | 'suggested' | 'manual';
+  ndisCleaningEstimatedHours: number;
+  ndisYardEstimatedHours: number;
   /** Property size input for NDIS hours suggester (cleaning). */
   ndisPropertyBedrooms: number;
   ndisPropertyBathrooms: number;

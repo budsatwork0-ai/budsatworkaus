@@ -65,7 +65,11 @@ export function getInitialState(): WizardState {
     ndisForwardContactName: '',
     ndisForwardEmail: '',
     ndisEstimatedHours: 3,
-    ndisHoursOrigin: 'suggested',
+    ndisHoursOrigin: 'default',
+    ndisCleaningHoursOrigin: 'default',
+    ndisYardHoursOrigin: 'default',
+    ndisCleaningEstimatedHours: 2,
+    ndisYardEstimatedHours: 2,
     ndisPropertyBedrooms: 3,
     ndisPropertyBathrooms: 2,
     ndisPropertyLiving: 1,
@@ -146,6 +150,21 @@ export function migrateState(stored: any): any {
   if (stored.paramsByService?.sneakers) {
     stored.paramsByService.laundry_sneakers = stored.paramsByService.sneakers;
     delete stored.paramsByService.sneakers;
+  }
+
+  // Saved quotes from before NDIS cards started at the 2 hr default and
+  // before each card kept its own hours: carry the old shared values over.
+  if (!stored.ndisCleaningHoursOrigin) {
+    stored.ndisCleaningHoursOrigin = stored.ndisHoursOrigin ?? 'default';
+  }
+  if (!stored.ndisYardHoursOrigin) {
+    stored.ndisYardHoursOrigin = stored.ndisHoursOrigin ?? 'default';
+  }
+  if (typeof stored.ndisCleaningEstimatedHours !== 'number') {
+    stored.ndisCleaningEstimatedHours = stored.ndisEstimatedHours ?? 2;
+  }
+  if (typeof stored.ndisYardEstimatedHours !== 'number') {
+    stored.ndisYardEstimatedHours = stored.ndisEstimatedHours ?? 2;
   }
 
   if (!stored.ndisRegionSource) {
