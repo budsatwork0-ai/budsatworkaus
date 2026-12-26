@@ -184,6 +184,7 @@ import {
   ndisRateFor,
   suggestNdisCleaningHours,
   suggestNdisYardHours,
+  resolveNdisHours,
 } from './lib/pricing/ndis';
 import type { NdisRegion } from './lib/pricing/ndis';
 
@@ -1961,9 +1962,10 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
   // behaviour until the user explicitly picks a band.
   const effectiveNdisHours =
     S.context === 'ndis' && S.service === 'cleaning'
-      ? S.ndisHoursOrigin === 'manual' && S.ndisEstimatedHours
-        ? S.ndisEstimatedHours
-        : suggestNdisCleaningHours({
+      ? resolveNdisHours(
+          S.ndisCleaningHoursOrigin,
+          S.ndisCleaningEstimatedHours,
+          suggestNdisCleaningHours({
             bedrooms: S.ndisPropertyBedrooms,
             bathrooms: S.ndisPropertyBathrooms,
             living: S.ndisPropertyLiving,
@@ -1971,11 +1973,14 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             laundry: S.ndisPropertyLaundry,
             storeys: S.ndisPropertyStoreys,
             condition: S.ndisCondition,
-          })
+          }),
+        )
       : S.context === 'ndis' && S.service === 'yard'
-        ? S.ndisHoursOrigin === 'manual' && S.ndisEstimatedHours
-          ? S.ndisEstimatedHours
-          : suggestNdisYardHours(S.ndisYardSize, S.ndisCondition)
+        ? resolveNdisHours(
+            S.ndisYardHoursOrigin,
+            S.ndisYardEstimatedHours,
+            suggestNdisYardHours(S.ndisYardSize, S.ndisCondition),
+          )
         : null;
   // NDIS weekend / public-holiday cap depends on the service: cleaning $64.59/h, yard $63.42/h.
   const ndisRateService = S.service === 'cleaning' || S.service === 'yard' ? S.service : undefined;
@@ -3026,10 +3031,27 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             // whatever ndisEstimatedHours happened to be, so changing rooms
             // didn't move the price. Only respect ndisEstimatedHours in
             // 'manual' mode.
-            const hours =
-              S.ndisHoursOrigin === 'manual' && S.ndisEstimatedHours
-                ? S.ndisEstimatedHours
-                : suggested;
+            // Fresh cards ('default') start at the standard 2 hr minimum.
+            // The room/yard suggestion only takes over once the user changes
+            // a property/yard input ('suggested') or picks "Use suggested".
+            // Each card keeps its own hours origin + manual hours.
+            const cardOrigin = svc === 'cleaning' ? S.ndisCleaningHoursOrigin : S.ndisYardHoursOrigin;
+            const cardManualHours = svc === 'cleaning' ? S.ndisCleaningEstimatedHours : S.ndisYardEstimatedHours;
+            const hours = resolveNdisHours(cardOrigin, cardManualHours, suggested);
+            const isDefaultHours = cardOrigin !== 'manual' && cardOrigin !== 'suggested';
+            const originPatch = (origin: 'suggested' | 'manual') =>
+              svc === 'cleaning' ? { ndisCleaningHoursOrigin: origin } : { ndisYardHoursOrigin: origin };
+            // Property/yard input change: leave the initial 2 hr default and
+            // follow the suggestion from then on. Manual overrides still stick.
+            const ndisInputChange = (patch: Partial<typeof S_ndis>) => {
+              // Re-tapping the option that is already selected is not a change,
+              // so it must not swap the initial 2 hr default for the suggestion.
+              const changed = (Object.keys(patch) as (keyof typeof S_ndis)[]).some(
+                (k) => patch[k] !== S_ndis[k],
+              );
+              if (!changed) return;
+              setMany(isDefaultHours ? { ...patch, ...originPatch('suggested') } : patch);
+            };
             // Resolve the actual Price Guide rate from the chosen slot +
             // region. Defaults are weekday-day metro ($57.10) so existing
             // quotes look identical until the user picks a different band.
@@ -3039,13 +3061,18 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
             const bumpHours = (next: number) => {
               const stepped = Math.round(next / STEP) * STEP;
               const clamped = Math.max(NDIS_MIN_HOURS, Math.min(NDIS_MAX_HOURS, stepped));
-              setMany({ ndisEstimatedHours: clamped, ndisHoursOrigin: 'manual' });
+              setMany({
+                ...(svc === 'cleaning'
+                  ? { ndisCleaningEstimatedHours: clamped }
+                  : { ndisYardEstimatedHours: clamped }),
+                ...originPatch('manual'),
+              });
             };
             const applySuggested = () => {
               // Switch back to suggested mode. Don't overwrite ndisEstimatedHours
               // here — the renderer will pick up `suggested` automatically while
               // origin === 'suggested'.
-              setMany({ ndisEstimatedHours: 0, ndisHoursOrigin: 'suggested' });
+              setMany(originPatch('suggested'));
             };
             // Pretty-print hours that may now be fractional (e.g. 5.25 hr).
             const fmtHours = (h: number) =>
@@ -3279,7 +3306,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
               stairs: <svg {...rIconProps}><path d="M3 20V14h4v-4h5V7h5V3M3 20h18" /></svg>,
             };
 
-            const isOverridden = S.ndisHoursOrigin === 'manual' && hours !== suggested;
+            const isOverridden = cardOrigin === 'manual' && hours !== suggested;
+            const canUseSuggested = (isOverridden || isDefaultHours) && hours !== suggested;
             const showRegionPicker = showManualNdisRegion || S.ndisRegionSource === 'manual';
 
             if (SERVICES_REFRESH) {
@@ -3302,24 +3330,24 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                           ? [{ key: 'tidy', label: 'Maintained' }, { key: 'lived_in', label: 'Standard' }, { key: 'reset', label: 'Overgrown' }]
                           : [{ key: 'tidy', label: 'Tidy' }, { key: 'lived_in', label: 'Lived-in' }, { key: 'reset', label: 'Reset' }]}
                         value={S.ndisCondition}
-                        onChange={(k) => setMany({ ndisCondition: k as typeof S.ndisCondition })}
+                        onChange={(k) => ndisInputChange({ ndisCondition: k as typeof S.ndisCondition })}
                       />
                       {S.service === 'cleaning' ? (
                         <>
-                          <SCStepper label="Bedrooms" value={S.ndisPropertyBedrooms} min={0} max={8} onChange={(n) => setMany({ ndisPropertyBedrooms: n })} />
-                          <SCStepper label="Bathrooms" value={S.ndisPropertyBathrooms} min={0} max={6} onChange={(n) => setMany({ ndisPropertyBathrooms: n })} />
+                          <SCStepper label="Bedrooms" value={S.ndisPropertyBedrooms} min={0} max={8} onChange={(n) => ndisInputChange({ ndisPropertyBedrooms: n })} />
+                          <SCStepper label="Bathrooms" value={S.ndisPropertyBathrooms} min={0} max={6} onChange={(n) => ndisInputChange({ ndisPropertyBathrooms: n })} />
                         </>
                       ) : (
                         <SCCycle
                           label="Yard size"
                           options={[{ key: 'small', label: 'Small' }, { key: 'medium', label: 'Medium' }, { key: 'large', label: 'Large' }, { key: 'xlarge', label: 'X-Large' }]}
                           value={S.ndisYardSize}
-                          onChange={(k) => setMany({ ndisYardSize: k as typeof S.ndisYardSize })}
+                          onChange={(k) => ndisInputChange({ ndisYardSize: k as typeof S.ndisYardSize })}
                         />
                       )}
                       <SCStepper
                         label="Hours"
-                        hint={isOverridden ? 'Suggested ' + fmtHours(suggested) + ' hr' : 'Suggested for your home'}
+                        hint={isDefaultHours ? 'Standard ' + NDIS_MIN_HOURS + ' hr · suggested ' + fmtHours(suggested) + ' hr' : isOverridden ? 'Suggested ' + fmtHours(suggested) + ' hr' : 'Suggested for your home'}
                         value={hours}
                         min={NDIS_MIN_HOURS}
                         max={NDIS_MAX_HOURS}
@@ -3327,17 +3355,17 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                         unit="hr"
                         onChange={(n) => bumpHours(n)}
                       />
-                      {isOverridden && (
+                      {canUseSuggested && (
                         <button type="button" onClick={applySuggested} className="text-[13px] font-medium text-emerald-700">Use suggested hours</button>
                       )}
                       <SCMore label="+ More options">
                         {S.service === 'cleaning' && (
                           <>
-                          <SCStepper label="Living rooms" value={S.ndisPropertyLiving} min={0} max={5} onChange={(n) => setMany({ ndisPropertyLiving: n })} />
+                          <SCStepper label="Living rooms" value={S.ndisPropertyLiving} min={0} max={5} onChange={(n) => ndisInputChange({ ndisPropertyLiving: n })} />
                           
-                            <SCStepper label="Kitchens" value={S.ndisPropertyKitchens} min={0} max={3} onChange={(n) => setMany({ ndisPropertyKitchens: n })} />
-                            <SCStepper label="Laundry" value={S.ndisPropertyLaundry} min={0} max={2} onChange={(n) => setMany({ ndisPropertyLaundry: n })} />
-                            <SCStepper label="Storeys" value={S.ndisPropertyStoreys} min={1} max={3} onChange={(n) => setMany({ ndisPropertyStoreys: n })} />
+                            <SCStepper label="Kitchens" value={S.ndisPropertyKitchens} min={0} max={3} onChange={(n) => ndisInputChange({ ndisPropertyKitchens: n })} />
+                            <SCStepper label="Laundry" value={S.ndisPropertyLaundry} min={0} max={2} onChange={(n) => ndisInputChange({ ndisPropertyLaundry: n })} />
+                            <SCStepper label="Storeys" value={S.ndisPropertyStoreys} min={1} max={3} onChange={(n) => ndisInputChange({ ndisPropertyStoreys: n })} />
                           
                           </>
                         )}
@@ -3501,12 +3529,12 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                         <span className="text-[10px] text-slate-400">Tap ± to adjust</span>
                       </div>
                       <div className="mt-2.5 grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-                        <Stepper label="Bedrooms" value={S.ndisPropertyBedrooms} min={0} max={8} onChange={(n) => setMany({ ndisPropertyBedrooms: n })} icon={roomIcon.bed} />
-                        <Stepper label="Bathrooms" value={S.ndisPropertyBathrooms} min={0} max={6} onChange={(n) => setMany({ ndisPropertyBathrooms: n })} icon={roomIcon.bath} />
-                        <Stepper label="Living rooms" value={S.ndisPropertyLiving} min={0} max={5} onChange={(n) => setMany({ ndisPropertyLiving: n })} icon={roomIcon.sofa} />
-                        <Stepper label="Kitchens" value={S.ndisPropertyKitchens} min={0} max={3} onChange={(n) => setMany({ ndisPropertyKitchens: n })} icon={roomIcon.kitchen} />
-                        <Stepper label="Laundry" value={S.ndisPropertyLaundry} min={0} max={2} onChange={(n) => setMany({ ndisPropertyLaundry: n })} icon={roomIcon.laundry} />
-                        <Stepper label="Storeys" value={S.ndisPropertyStoreys} min={1} max={3} onChange={(n) => setMany({ ndisPropertyStoreys: n })} icon={roomIcon.stairs} />
+                        <Stepper label="Bedrooms" value={S.ndisPropertyBedrooms} min={0} max={8} onChange={(n) => ndisInputChange({ ndisPropertyBedrooms: n })} icon={roomIcon.bed} />
+                        <Stepper label="Bathrooms" value={S.ndisPropertyBathrooms} min={0} max={6} onChange={(n) => ndisInputChange({ ndisPropertyBathrooms: n })} icon={roomIcon.bath} />
+                        <Stepper label="Living rooms" value={S.ndisPropertyLiving} min={0} max={5} onChange={(n) => ndisInputChange({ ndisPropertyLiving: n })} icon={roomIcon.sofa} />
+                        <Stepper label="Kitchens" value={S.ndisPropertyKitchens} min={0} max={3} onChange={(n) => ndisInputChange({ ndisPropertyKitchens: n })} icon={roomIcon.kitchen} />
+                        <Stepper label="Laundry" value={S.ndisPropertyLaundry} min={0} max={2} onChange={(n) => ndisInputChange({ ndisPropertyLaundry: n })} icon={roomIcon.laundry} />
+                        <Stepper label="Storeys" value={S.ndisPropertyStoreys} min={1} max={3} onChange={(n) => ndisInputChange({ ndisPropertyStoreys: n })} icon={roomIcon.stairs} />
                       </div>
                     </div>
                   ) : (
@@ -3521,7 +3549,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                         ] as const).map(({ k, label, blurb }) => {
                           const active = S.ndisYardSize === k;
                           return (
-                            <button key={k} type="button" className={tileCls(active)} onClick={() => setMany({ ndisYardSize: k })} aria-pressed={active}>
+                            <button key={k} type="button" className={tileCls(active)} onClick={() => ndisInputChange({ ndisYardSize: k })} aria-pressed={active}>
                               <TileCheck active={active} />
                               <span className={cls('mb-2 flex items-center', active ? 'text-violet-500' : 'text-slate-300')}>
                                 {yardSizeIcon[k]}
@@ -3555,7 +3583,7 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                         const active = S.ndisCondition === k;
                         const serviceKey = S.service === 'yard' ? 'yard' : 'cleaning';
                         return (
-                          <button key={k} type="button" className={tileCls(active)} onClick={() => setMany({ ndisCondition: k })} aria-pressed={active}>
+                          <button key={k} type="button" className={tileCls(active)} onClick={() => ndisInputChange({ ndisCondition: k })} aria-pressed={active}>
                             <TileCheck active={active} />
                             <span className={cls('mb-2 flex h-8 w-8 items-center justify-center rounded-lg transition-colors', active ? 'bg-violet-100 text-violet-600' : 'bg-slate-50 text-slate-400')}>
                               {condIcon[serviceKey][k]}
@@ -3663,8 +3691,8 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
                   step={3}
                   icon={sIcon.calculator}
                   title="Hours estimate"
-                  subtitle={isOverridden ? 'Manual override active' : 'Suggested from your inputs above'}
-                  aside={isOverridden ? (
+                  subtitle={isDefaultHours ? 'Standard ' + NDIS_MIN_HOURS + ' hr minimum — change an input above for a suggestion' : isOverridden ? 'Manual override active' : 'Suggested from your inputs above'}
+                  aside={canUseSuggested ? (
                     <button
                       type="button"
                       onClick={applySuggested}

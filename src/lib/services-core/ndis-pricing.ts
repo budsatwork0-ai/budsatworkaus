@@ -113,6 +113,28 @@ const YARD_BASE_HOURS: Record<NdisYardSize, number> = {
 };
 
 /**
+ * Where the NDIS hours on the service card came from:
+ *  - 'default'   : fresh card. Shows the standard 2 hr minimum (NDIS_MIN_HOURS),
+ *                 NOT the room/yard-size suggestion. Becomes 'suggested' once the
+ *                 user changes a property/yard input.
+ *  - 'suggested' : follows the room/yard-size suggestion.
+ *  - 'manual'    : user set the hours with the +/- control.
+ */
+export type NdisHoursOrigin = 'default' | 'suggested' | 'manual';
+
+/** Hours shown on an NDIS card for the given origin. */
+export function resolveNdisHours(
+  origin: NdisHoursOrigin | string | undefined,
+  manualHours: number,
+  suggestedHours: number,
+): number {
+  if (origin === 'manual' && manualHours) return manualHours;
+  if (origin === 'suggested') return suggestedHours;
+  // 'default' (initial load) and anything unknown → standard 2 hr minimum.
+  return NDIS_MIN_HOURS;
+}
+
+/**
  * Round UP to the nearest 0.25h. Round-up (not nearest) so we never quietly
  * underquote — a 4.1h job is billed as 4.25h, which is what most providers
  * actually claim against an NDIS plan.

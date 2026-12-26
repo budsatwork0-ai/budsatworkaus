@@ -693,6 +693,8 @@ export function buildMergePayload(
           ndisCondition: condition,
           ndisEstimatedHours: ndisHours,
           ndisHoursOrigin: 'suggested',
+          ndisCleaningHoursOrigin: 'suggested',
+          ndisCleaningEstimatedHours: ndisHours,
         };
       }
 
@@ -733,6 +735,8 @@ export function buildMergePayload(
           ndisCondition: condition,
           ndisEstimatedHours: ndisHours,
           ndisHoursOrigin: 'suggested',
+          ndisYardHoursOrigin: 'suggested',
+          ndisYardEstimatedHours: ndisHours,
         };
       }
 
