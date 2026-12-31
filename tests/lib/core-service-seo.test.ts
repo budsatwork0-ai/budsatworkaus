@@ -94,7 +94,8 @@ describe('core service canonical SEO', () => {
     ];
 
     for (const page of pages) {
-      expect(page.faqs).toHaveLength(5);
+      const carFaqCount = process.env.NEXT_PUBLIC_PRICING_DEC_2026 === '1' ? 7 : 5;
+      expect(page.faqs).toHaveLength(page.description === carDetailingDescription(MARKETING_SERVICES.auto.from) ? carFaqCount : 5);
       for (const item of page.faqs) {
         expect(item.question.length).toBeGreaterThan(10);
         expect(item.answer.length).toBeGreaterThan(40);

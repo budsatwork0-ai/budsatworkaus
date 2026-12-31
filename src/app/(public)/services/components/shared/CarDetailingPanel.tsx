@@ -3,6 +3,7 @@
 import RegoLookupAssistant from '@/app/ui/car/RegoLookupAssistant';
 import type { useCarModelSelector } from '@/app/ui/car/useCarModelSelector';
 import type { WizardState } from '../../types';
+import { PRICING_DEC_2026, AUTO_MONTHLY_DESCRIPTION, AUTO_MONTHLY_INCLUSIONS } from '@/lib/services-core/constants';
 
 interface CarDetailingPanelProps {
   S: WizardState;
@@ -161,6 +162,31 @@ export function CarDetailingPanel({ S, set, carSelector }: CarDetailingPanelProp
           <span>Heavy</span>
         </div>
       </div>
+
+      {PRICING_DEC_2026 && (
+        <div className="p-4 border-b border-white/10 space-y-2" onClick={(e) => e.stopPropagation()}>
+          {S.scope === 'auto_monthly' && (
+            <p className="text-xs text-slate-300">
+              {AUTO_MONTHLY_DESCRIPTION} Includes: {AUTO_MONTHLY_INCLUSIONS.join(', ').toLowerCase()}.
+            </p>
+          )}
+          <label className="flex items-start gap-2 text-sm text-white">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={Number(S.paramsByService.auto?.heavy_soiling) > 0}
+              onChange={(e) => set('paramsByService', {
+                ...S.paramsByService,
+                auto: { ...S.paramsByService.auto, heavy_soiling: e.target.checked ? 1 : 0 },
+              })}
+            />
+            <span>Heavy soiling (+$40, optional)</span>
+          </label>
+          <p className="text-xs text-slate-400">
+            Heavy pet hair, mould or biohazard such as vomit. May be up to $80 after photos.
+          </p>
+        </div>
+      )}
 
       {/* Focus Zones Selection */}
       <div className="p-4">

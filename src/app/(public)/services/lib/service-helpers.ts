@@ -1,3 +1,4 @@
+import { PRICING_DEC_2026 } from '@/lib/services-core/constants';
 import type {
   ServiceType, ScopeKey, Context,
   CommercialCleaningType, CleaningWizardChecklistState,
@@ -144,6 +145,7 @@ export function scopePresetFor(
     if (scope === 'auto_express') return { ...zero, vehicle_size: 2, rows: 0, child_seats: 0 };
     if (scope === 'auto_interior') return { ...zero, vehicle_size: 2, rows: 2, child_seats: 0 };
     if (scope === 'auto_full') return { ...zero, vehicle_size: 2, rows: 2, child_seats: 0 };
+    if (PRICING_DEC_2026 && scope === 'auto_monthly') return { ...zero, vehicle_size: 2, rows: 2, child_seats: 0 };
   }
 
   return zero;

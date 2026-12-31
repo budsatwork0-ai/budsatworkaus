@@ -1,3 +1,5 @@
+import { PRICING_DEC_2026, AUTO_PRICE_TABLE_DEC_2026, AUTO_MONTHLY_DESCRIPTION, AUTO_HEAVY_SOILING_NOTE } from '@/lib/services-core/constants';
+
 /**
  * Verified public business facts for Buds At Work.
  * Keep schema, llms.txt, contact details, and the HTML sitemap aligned here.
@@ -82,6 +84,13 @@ export const RELATED_CORE_SERVICES = [
 ] as const;
 
 export function buildLlmsTxt(): string {
+  const llmsCarDetails =
+    ' Express Detail from $' + AUTO_PRICE_TABLE_DEC_2026.hatch['auto.wash'] +
+    ', Interior Reset Detail from $' + AUTO_PRICE_TABLE_DEC_2026.hatch['auto.interior'] +
+    ', and Signature Full Detail from $' + AUTO_PRICE_TABLE_DEC_2026.hatch['auto.full'] +
+    '. Monthly Maintenance from $' + AUTO_PRICE_TABLE_DEC_2026.hatch['auto.monthly'] +
+    ' per visit: exterior hand wash, wheels and tyres, vacuum, interior wipe-down, and windows inside and out. ' +
+    AUTO_MONTHLY_DESCRIPTION + ' ' + AUTO_HEAVY_SOILING_NOTE;
   return `# ${BUSINESS_NAME}
 
 > ${BUSINESS_TAGLINE} Quote-first local home and property services in Logan and South Brisbane, Queensland, Australia.
@@ -104,7 +113,7 @@ ${BUSINESS_NAME} is a local services business founded by ${BUSINESS_FOUNDER}. We
 - [Window cleaning](${BUSINESS_URL}/services/windows): Interior and exterior window cleaning for homes and small shopfronts.
 - [House cleaning](${BUSINESS_URL}/services/cleaning): Regular, deep, and move-in house cleaning.
 - [Yard care](${BUSINESS_URL}/services/yard): Mowing, garden tidy-ups, and optional wheelie bin cleans.
-- [Car detailing](${BUSINESS_URL}/services/auto): Mobile car detailing at home or work.
+- [Car detailing](${BUSINESS_URL}/services/auto): Mobile car detailing at home or work.${PRICING_DEC_2026 ? llmsCarDetails : ''}
 - [Dump runs](${BUSINESS_URL}/services/dump): Rubbish removal and dump runs.
 - [Laundry and sneaker care](${BUSINESS_URL}/services/laundry_sneakers): Wash, fold, and sneaker cleaning.
 - [Book a service](${BUSINESS_URL}/services): Instant quote builder.

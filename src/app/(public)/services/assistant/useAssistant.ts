@@ -392,6 +392,7 @@ function computeLiveEstimate(
       autoSizeCategory:
         service === 'auto' ? (payload.carDetectedSizeCategory as string | null | undefined) ?? null : undefined,
       autoYear: service === 'auto' ? (payload.carDetectedYear as number | null | undefined) ?? null : undefined,
+      autoParams: service === 'auto' ? params : undefined,
       dumpRunSelection,
       cleaningParams,
       yardParams,

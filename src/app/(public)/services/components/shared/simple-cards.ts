@@ -1,4 +1,4 @@
-import { autoFromPrice } from '@/lib/services-core/constants';
+import { autoFromPrice, PRICING_DEC_2026 } from '@/lib/services-core/constants';
 
 /** Simple step 2 service cards (approved 31 Oct 2026). Set false to restore the old detailed cards. */
 export const SIMPLE_SERVICE_CARDS = true;
@@ -39,6 +39,7 @@ export const CARD_LINES: Record<string, string> = {
   auto_express: 'Wash, vacuum and windows',
   auto_interior: 'Deep interior clean and deodorise',
   auto_full: 'Inside and out, clay bar and polish',
+  auto_monthly: 'Regular clean for cars in good condition',
   laundry: 'Washed, dried and folded',
   sneaker_care: 'Sneakers cleaned like new',
 };
@@ -95,6 +96,7 @@ export const CARD_GROUPS: Record<string, CardGroup> = {
       { key: 'auto_express', label: 'Express' },
       { key: 'auto_interior', label: 'Interior' },
       { key: 'auto_full', label: 'Full' },
+      ...(PRICING_DEC_2026 ? [{ key: 'auto_monthly', label: 'Monthly' }] : []),
     ],
   },
 };
@@ -137,6 +139,6 @@ export const CARD_ICONS: Record<string, string> = {
   office: 'building', medical: 'building', fitness: 'building', hospitality: 'building', education: 'building', event: 'building', accommodation: 'building',
   yard_mow: 'leaf', yard_hedge: 'leaf', yard_leaves: 'leaf', blast_and_shine: 'drop', gutter_clean: 'home',
   dump_runs: 'truck', dump_delivery: 'truck', dump_transport: 'truck', bin_cleans: 'bin',
-  auto_express: 'car', auto_interior: 'car', auto_full: 'car',
+  auto_express: 'car', auto_interior: 'car', auto_full: 'car', auto_monthly: 'car',
   laundry: 'shirt', sneaker_care: 'shoe',
 };

@@ -32,8 +32,8 @@ import {
 import { TASK_MAP } from '../service-data';
 import type { CarType } from '@/app/ui/car/useCarModelSelector';
 import type { VehicleSizeCategory } from '@/lib/rego/types';
-import { calculatePrice } from '@/lib/rego/pricing';
-import { PRICING_DEC_2026 } from '@/lib/services-core/constants';
+import { calculatePrice, applyVehicleAdjustments } from '@/lib/rego/pricing';
+import { PRICING_DEC_2026, AUTO_PRICE_TABLE_DEC_2026, AUTO_HEAVY_SOILING_PRICE } from '@/lib/services-core/constants';
 import {
   priceYardJob,
   type DifficultyFlags as YardDifficultyFlags,
@@ -538,6 +538,12 @@ export const AUTO_EXPRESS_SIZE_MULTIPLIERS_DEC_2026 = [1, 1.2, 1.2, 1.3, 1.32, 1
 export const AUTO_FULL_SIZE_MULTIPLIERS_LEGACY = [1, 1.1, 1.2, 1.3, 1.4, 1.5];
 export const AUTO_FULL_SIZE_MULTIPLIERS_DEC_2026 = [1, 1.11, 1.11, 1.17, 1.2, 1.31];
 
+const AUTO_INTERIOR_SIZE_MULTIPLIERS = [1, 1.1, 1.2, 1.3, 1.4, 1.5];
+type AutoPriceCode = keyof (typeof AUTO_PRICE_TABLE_DEC_2026)['hatch'];
+function isAutoPriceCode(code: string): code is AutoPriceCode {
+  return Object.prototype.hasOwnProperty.call(AUTO_PRICE_TABLE_DEC_2026.hatch, code);
+}
+
 export function selectedFromParams(
   service: ServiceType,
   scope: ScopeKey,
@@ -710,7 +716,7 @@ export function selectedFromParams(
     if (scope === 'auto_interior' && rows > 0) {
       // Size multiplier parallels auto_full so a van/4wd interior costs more
       // than a hatch even when both have 2 rows.
-      const sizeMultipliers = [1, 1.1, 1.2, 1.3, 1.4, 1.5];
+      const sizeMultipliers = AUTO_INTERIOR_SIZE_MULTIPLIERS;
       const sizeMultiplier = size > 0 ? (sizeMultipliers[size - 1] || 1) : 1;
       const base = PRICE_OVERRIDE['auto.interior'] || 149;
       // Child seats add $20 each — covers extra wipe-down and harness work
@@ -728,6 +734,15 @@ export function selectedFromParams(
       const base = PRICE_OVERRIDE['auto.full'] || 239;
       const extraFromRows = (extraRowsAboveBase * AUTO_EXTRA_ROW_SURCHARGE) / base;
       sel['auto.full'] = sizeMultiplier + extraFromRows;
+    }
+    if (PRICING_DEC_2026) {
+      if (scope === 'auto_monthly' && size > 0) {
+        // One visit, about 75 minutes. Extras are read from autoParams when pricing.
+        sel['auto.monthly'] = 1;
+      }
+      if (Number(p.heavy_soiling) > 0 && Object.keys(sel).length > 0) {
+        sel['auto.heavy_soiling'] = 1;
+      }
     }
   }
 
@@ -1182,7 +1197,43 @@ export function priceQuote(params: QuoteParams) {
       minutes += perMin * qty;
     }
 
+    if (PRICING_DEC_2026 && code === 'auto.heavy_soiling') {
+      // Flat add-on, independent of vehicle size, class and age.
+      unitSum += AUTO_HEAVY_SOILING_PRICE;
+      continue;
+    }
     let pricePer = clampUnitPrice(task, context, { autoCategory: autoCategory as CarType | undefined, autoSizeCategory: autoSizeCategory as VehicleSizeCategory | null | undefined, autoYear });
+    if (PRICING_DEC_2026 && isAutoPriceCode(code)) {
+      const ap = params.autoParams;
+      const category = autoCategory ?? 'sedan';
+      const isSize = (v: unknown): v is VehicleSizeCategory =>
+        typeof v === 'string' && (AUTO_SIZE_CATEGORIES as readonly string[]).includes(v);
+      const size: VehicleSizeCategory =
+        isSize(autoSizeCategory) ? autoSizeCategory :
+        isSize(category) ? category :
+        (ap?.vehicle_size ? AUTO_SIZE_CATEGORIES[ap.vehicle_size - 1] : undefined) ?? 'sedan';
+      let extras = 0;
+      if (ap) {
+        if (code !== 'auto.wash') extras += Math.max(0, (ap.rows || 0) - 2) * 25;
+        if (code === 'auto.interior' || code === 'auto.monthly') extras += Math.max(0, ap.child_seats || 0) * 20;
+      } else if (code === 'auto.interior' || code === 'auto.full') {
+        const multipliers = code === 'auto.full' ? AUTO_FULL_SIZE_MULTIPLIERS_DEC_2026 : AUTO_INTERIOR_SIZE_MULTIPLIERS;
+        const base = code === 'auto.interior' ? 149 : 310;
+        extras = Math.max(0, (qty - multipliers[AUTO_SIZE_CATEGORIES.indexOf(size)]) * base);
+      }
+
+      const standard = AUTO_PRICE_TABLE_DEC_2026[size][code];
+      // Signature Full, and Express for every type except sedan, keep the exact
+      // previous calculation when the selected vehicle matches the displayed one,
+      // including rounding of vehicle, age and extra-seat adjustments.
+      const unchanged =
+        code === 'auto.full' || (code === 'auto.wash' && size !== 'sedan');
+      const selectedSize = ap?.vehicle_size ? AUTO_SIZE_CATEGORIES[ap.vehicle_size - 1] : size;
+      if (!unchanged || selectedSize !== size) {
+        unitSum += applyVehicleAdjustments(standard + extras, category as CarType, autoYear);
+        continue;
+      }
+    }
     // Add sneaker turnaround surcharge for sneaker tasks
     if (task.service === 'laundry_sneakers' && code.startsWith('sneaker.')) {
       const surcharge = sneakerSurchargePerTask(code, params.sneakerTurnaround ?? 'standard');
