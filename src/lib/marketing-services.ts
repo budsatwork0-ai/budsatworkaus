@@ -1,4 +1,4 @@
-import { autoFromPrice } from '@/lib/services-core/constants';
+import { autoFromPrice, PRICING_DEC_2026 } from '@/lib/services-core/constants';
 
 export type MarketingServiceKey =
   | 'windows'
@@ -109,13 +109,17 @@ export const MARKETING_SERVICES: Record<MarketingServiceKey, MarketingService> =
     description:
       'Mobile car detailing for Logan and South Brisbane. Choose an express, interior, or full detail and get pricing based on the vehicle and scope.',
     inclusions: [
-      'Express, interior, and full detail options',
+      PRICING_DEC_2026
+        ? 'Express, interior, full detail, and monthly maintenance options'
+        : 'Express, interior, and full detail options',
       'Exterior wash, vacuuming, glass, and trim options',
       'Vehicle-size-aware pricing',
       'Rego-assisted vehicle lookup where available',
     ],
     schemaDescription:
-      'Mobile car detailing services in Logan and South Brisbane, QLD. Express and full-detail packages at your home or workplace.',
+      PRICING_DEC_2026
+      ? 'Mobile car detailing services in Logan and South Brisbane, QLD. Express, interior, full-detail, and monthly maintenance packages at your home or workplace.'
+      : 'Mobile car detailing services in Logan and South Brisbane, QLD. Express and full-detail packages at your home or workplace.',
   },
   laundry_sneakers: {
     key: 'laundry_sneakers',

@@ -9,6 +9,15 @@ const SIZE_ADJUSTMENTS: Record<VehicleSizeCategory, number> = {
   '4wd': 30,
 };
 
+export function applyVehicleAdjustments(
+  price: number,
+  category: VehicleCategory | 'unknown',
+  vehicleYear?: number | null
+): number {
+  const classMultiplier = category === 'muscle' ? 1.2 : category === 'luxury' ? 1.15 : 1;
+  return Math.round((price * classMultiplier * ageMultiplier(vehicleYear)) / 5) * 5;
+}
+
 const roundToNearest = (value: number, step: number) =>
   Math.round(value / step) * step;
 

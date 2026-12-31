@@ -51,6 +51,8 @@ export type ServiceLocalPageProps = {
   quoteHint: string;
   schemaDescription: string;
   currentHref: string;
+  pricingDetails?: React.ReactNode;
+  packageOffers?: { name: string; fromPrice: number; description: string }[];
 };
 
 function CheckIcon() {
@@ -119,6 +121,8 @@ export function ServiceLocalPage({
   quoteHint,
   schemaDescription,
   currentHref,
+  pricingDetails,
+  packageOffers,
 }: ServiceLocalPageProps) {
   const areaServed = ['Logan', ...LOCAL_SERVICE_SUBURBS];
   const includedId = `${testId}-included`;
@@ -147,6 +151,19 @@ export function ServiceLocalPage({
         description: 'Starting price — final price based on scope',
       },
     },
+    ...(packageOffers ? {
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog',
+        name: 'Car detailing packages',
+        itemListElement: packageOffers.map((offer) => ({
+          '@type': 'Offer',
+          priceCurrency: 'AUD',
+          price: offer.fromPrice.toString(),
+          description: offer.description,
+          itemOffered: { '@type': 'Service', name: offer.name },
+        })),
+      },
+    } : {}),
   };
 
   const faqSchema = {
@@ -235,6 +252,8 @@ export function ServiceLocalPage({
               {priceNote}
             </p>
           </section>
+
+          {pricingDetails}
 
           <section aria-labelledby={suburbsId}>
             <h2 id={suburbsId} className="text-lg font-semibold" style={{ color: publicTheme.color.text }}>

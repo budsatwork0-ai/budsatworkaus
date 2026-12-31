@@ -1,4 +1,5 @@
 import { REFRESH_META_DESCRIPTION, REFRESH_OFFERS, SERVICES_REFRESH } from '@/app/ui/home/services-refresh-copy';
+import { PRICING_DEC_2026 } from '@/lib/services-core/constants';
 import {
   BUSINESS_ABN,
   BUSINESS_EMAIL,
@@ -47,7 +48,7 @@ const LEGACY_OFFERS = [
     itemOffered: {
       '@type': 'Service',
       name: 'Car Detailing',
-      description: 'Car cleaning and detailing packages',
+      description: PRICING_DEC_2026 ? 'Car cleaning and detailing packages, including monthly maintenance from $135 per visit' : 'Car cleaning and detailing packages',
     },
   },
   {
@@ -65,7 +66,9 @@ const REFRESH_OFFER_CATALOG = REFRESH_OFFERS.map((offer) => ({
   itemOffered: {
     '@type': 'Service',
     name: offer.name,
-    description: offer.description,
+    description: PRICING_DEC_2026 && offer.name === 'Car Detailing'
+        ? 'Mobile car detailing at your home or workplace, including monthly maintenance from $135 per visit.'
+        : offer.description,
   },
 }));
 

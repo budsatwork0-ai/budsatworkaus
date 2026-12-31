@@ -7,7 +7,7 @@ import type {
 } from '../types';
 import { WindowIcon, CleanIcon, LawnIcon, TruckIcon, CarIcon, ShoeIcon } from '../utils/icons';
 import { publicTheme } from '@/lib/design-system/themes';;
-import { autoFromPrice } from '@/lib/services-core/constants';
+import { autoFromPrice, PRICING_DEC_2026, AUTO_MONTHLY_DESCRIPTION, AUTO_MONTHLY_INCLUSIONS } from '@/lib/services-core/constants';
 
 /* =========================
    SERVICES
@@ -310,6 +310,10 @@ export const TASKS: Task[] = [
   { code: 'auto.wash', service: 'auto', name: 'Express Detail', unit: 'vehicle', minutes: 120, p10: 99, median: 99, p90: 99 },
   { code: 'auto.interior', service: 'auto', name: 'Interior Reset Detail', unit: 'vehicle', minutes: 120, p10: 149, median: 149, p90: 149 },
   { code: 'auto.full', service: 'auto', name: 'Signature Full Detail', unit: 'vehicle', minutes: 240, p10: 239, median: 239, p90: 239 },
+  ...(PRICING_DEC_2026 ? [
+    { code: 'auto.monthly', service: 'auto', name: 'Monthly Maintenance', unit: 'vehicle', minutes: 75, p10: 135, median: 135, p90: 135 },
+    { code: 'auto.heavy_soiling', service: 'auto', name: 'Heavy soiling', unit: 'vehicle', minutes: 0, p10: 40, median: 40, p90: 80 },
+  ] satisfies Task[] : []),
 
   // ===== LAUNDRY & SNEAKER CARE =====
   { code: 'laundry.fold', service: 'laundry_sneakers', name: 'Wash & Fold (per load)', unit: 'load', minutes: 0 },
@@ -379,6 +383,11 @@ export const SCOPES_BY_SERVICE: Record<ServiceType, ScopeDef[]> = {
       inclusions: ['Full exterior wash', 'Clay bar (quick clay)', 'Hand polish', 'Tyre shine', 'Spray sealant / wax', 'Complete vacuum', 'Interior plastics deep clean', 'Stain removal (multiple areas)', 'Interior deodorising', 'Windows inside/out', 'Door jambs', 'Light pet hair removal'],
       desc: 'Full inside/out transformation with clay bar and hand polish.',
     },
+    ...(PRICING_DEC_2026 ? [{
+      key: 'auto_monthly', label: 'Monthly Maintenance',
+      inclusions: AUTO_MONTHLY_INCLUSIONS,
+      desc: AUTO_MONTHLY_DESCRIPTION,
+    }] : []),
   ],
   laundry_sneakers: [
     {

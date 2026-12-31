@@ -1,4 +1,4 @@
-import { autoFromPrice } from '@/lib/services-core/constants';
+import { autoFromPrice, PRICING_DEC_2026 } from '@/lib/services-core/constants';
 import type { ServiceType, WizardState, SneakerTurnaround, Context } from '../types';
 import type { QuestionId, QuestionDef, AssistantAnswers, OptionDef } from './types';
 import { ALLOWED_SERVICES_BY_CONTEXT } from '../lib/pricing/constants';
@@ -331,6 +331,7 @@ export const QUESTION_DEFS: Record<QuestionId, QuestionDef> = {
       { value: 'auto_express',  label: 'Express Detail',        sublabel: 'Wash & vacuum' },
       { value: 'auto_interior', label: 'Interior Reset',        sublabel: 'Deep inside' },
       { value: 'auto_full',     label: 'Full Signature Detail', sublabel: 'Complete inside/out' },
+      ...(PRICING_DEC_2026 ? [{ value: 'auto_monthly', label: 'Monthly Maintenance', sublabel: 'Regular clean, about 1.25 hr' }] : []),
     ],
   },
 

@@ -1,3 +1,4 @@
+import { PRICING_DEC_2026, AUTO_HEAVY_SOILING_NOTE } from '@/lib/services-core/constants';
 import { toast } from 'sonner';
 import type {
   ServiceType,
@@ -349,6 +350,7 @@ export function estimateForScope(
     autoCategory: S.carModelType,
     autoSizeCategory,
     autoYear: S.carDetectedYear,
+    autoParams: service === 'auto' ? params : undefined,
     sneakerTurnaround: S.sneakerTurnaround,
   } as QuoteParams);
 
@@ -456,6 +458,7 @@ export function computeScopeMinutes(S: WizardState, service: ServiceType, scopeK
       auto_express: 120,
       auto_interior: 120,
       auto_full: 240,
+      ...(PRICING_DEC_2026 ? { auto_monthly: 75 } : {}),
     };
     if (map[scopeKey] != null) return map[scopeKey];
   }
@@ -590,6 +593,10 @@ export function buildQuoteSummary(
       .map(([k, v]) => `${k}=${v}`)
       .join(', ');
     if (paramLine) parts.push('Details: ' + paramLine);
+    if (PRICING_DEC_2026 && S.service === 'auto') {
+      if (S.scope === 'auto_monthly') parts.push('Monthly Maintenance: booked per visit, once a month.');
+      if (Number(params.heavy_soiling) > 0) parts.push(AUTO_HEAVY_SOILING_NOTE);
+    }
   }
   parts.push('');
   parts.push(

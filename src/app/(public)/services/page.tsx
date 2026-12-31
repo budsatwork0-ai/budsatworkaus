@@ -1,4 +1,5 @@
 'use client';
+import { PRICING_DEC_2026 } from '@/lib/services-core/constants';
 
 import { SCShell, SCSegment, SCStepper, SCCycle, SCMore, SCFooter } from './components/shared/SimpleCalc';
 
@@ -1250,6 +1251,21 @@ function ServicesPageContent() {
 
     // If we are switching to hourly cleaning and have a floor plan estimate, seed hours from it.
     let mergedPreset = preset;
+    if (PRICING_DEC_2026 && svc === 'auto') {
+      const previous = S.paramsByService.auto || {};
+      const sizeIndex = (AUTO_SIZE_CATEGORIES as readonly string[]).indexOf(S.carModelType);
+      const sameService = S.service === 'auto';
+      mergedPreset = {
+        ...preset,
+        vehicle_size: sizeIndex >= 0 ? sizeIndex + 1 :
+          (S.carModelType === 'luxury' || S.carModelType === 'muscle' ? 2 : previous.vehicle_size || 2),
+        ...(sameService ? {
+          rows: sc === 'auto_express' ? 0 : (previous.rows || 2),
+          child_seats: previous.child_seats || 0,
+          heavy_soiling: previous.heavy_soiling || 0,
+        } : {}),
+      };
+    }
     if (svc === 'cleaning' && sc === 'hourly' && S.floorPlanEstimate?.billableHours) {
       mergedPreset = { ...preset, hours: S.floorPlanEstimate.billableHours };
     }
@@ -1310,7 +1326,7 @@ function ServicesPageContent() {
       const next = winSessionMinutes({ ...(S as WizardState), winRows: rows });
       notifyDelta(prev, next);
     }
-  }, [set, S.paramsByService, S.context, S.scope, S.floorPlanEstimate, S.winRows]);
+  }, [set, S.paramsByService, S.context, S.scope, S.floorPlanEstimate, S.winRows, S.service, S.carModelType]);
 
   const goToStep = (n: 1 | 2 | 3) => {
     if (n === 1) {
@@ -1798,6 +1814,7 @@ function ServicesPageContent() {
         autoCategory: S.carModelType,
         autoSizeCategory,
         autoYear,
+        autoParams: S.service === 'auto' ? S.paramsByService.auto : undefined,
         sneakerTurnaround: S.sneakerTurnaround,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1807,6 +1824,7 @@ function ServicesPageContent() {
       S.scope,
       selected,
       S.distanceKm,
+      S.paramsByService.auto,
       S.paidParking,
       S.tipFee,
       conditionMult,
@@ -1889,6 +1907,7 @@ const estMinutes = useMemo(() => {
       auto_express: 120,
       auto_interior: 120,
       auto_full: 240,
+      auto_monthly: 75,
     };
     return autoTimeMap[S.scope] ?? estimate.minutes;
   }
@@ -2301,6 +2320,12 @@ const scopedPricing = useMemo(() => calculateServicePrice(S.scope, S), [
           ndis_region: isNdisContext && ndisHourlyPrice !== null ? S.ndisRegion : null,
           notes: [
             S.notes || '',
+            PRICING_DEC_2026 && S.service === 'auto' && S.scope === 'auto_monthly'
+              ? 'Monthly Maintenance: booked per visit, once a month.'
+              : '',
+            PRICING_DEC_2026 && S.service === 'auto' && Number(S.paramsByService.auto?.heavy_soiling) > 0
+              ? 'Heavy soiling add-on for heavy pet hair, mould or biohazard such as vomit: +$40 included in this quote; may be up to $80 after photos.'
+              : '',
             S.preferredAvailability?.length
               ? `Availability: ${S.preferredAvailability.join(', ')}`
               : '',

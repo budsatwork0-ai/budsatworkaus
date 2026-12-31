@@ -1,5 +1,7 @@
 import { brand } from '../../ui/theme';
 import { MARKETING_SERVICES } from '@/lib/marketing-services';
+import { PRICING_DEC_2026 } from '@/lib/services-core/constants';
+import { CarDetailingPrices } from '@/components/CarDetailingPrices';
 
 const rows = [
   { s: 'Home Cleaning', basis: 'Scope / hours', range: `From $${MARKETING_SERVICES.cleaning.from}`, notes: 'Size, rooms, condition' },
@@ -37,6 +39,7 @@ export default function PricingPage() {
           </tbody>
         </table>
       </div>
+      {PRICING_DEC_2026 && <div className="mt-8"><CarDetailingPrices /></div>}
     </section>
   );
 }

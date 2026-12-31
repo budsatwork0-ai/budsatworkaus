@@ -9,6 +9,7 @@
 
 import React, { useEffect } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
+import { PRICING_DEC_2026, AUTO_MONTHLY_DESCRIPTION, AUTO_MONTHLY_INCLUSIONS } from '@/lib/services-core/constants';
 import RegoLookupAssistant from '@/app/ui/car/RegoLookupAssistant';
 import type { useCarModelSelector } from '@/app/ui/car/useCarModelSelector';
 import type { CommercialCleaningType, CommFrequency, DeliverySelection, DumpRunSelection, LaundryPerLoadAddOn, LaundryPerOrderAddOn, SneakerTurnaround, TransportSelection, WizardState } from '../../types';
@@ -215,6 +216,11 @@ function CarCalc({ S, set, scopeKey, carSelector }: Props) {
   return (
     <SCShell label="Car detailing calculator">
       <SCCycle label="Vehicle" hint="Size sets the price" options={CAR_SIZES.map((c) => ({ key: c.key as string, label: c.label }))} value={carSelector.carType as string} onChange={pickType} />
+      {PRICING_DEC_2026 && scopeKey === 'auto_monthly' && (
+        <p className="py-2 text-[13px] text-slate-500">
+          {AUTO_MONTHLY_DESCRIPTION} Includes: {AUTO_MONTHLY_INCLUSIONS.join(', ').toLowerCase()}.
+        </p>
+      )}
       <SCMore label="+ Extras">
         <SCStepper label="Seat rows" value={Math.max(1, Number(auto.rows ?? 1))} min={1} max={3} onChange={(n) => setAuto({ rows: n })} />
         <SCStepper label="Child seats" value={Math.max(0, Number(auto.child_seats ?? 0))} min={0} max={3} onChange={(n) => setAuto({ child_seats: n })} />
@@ -227,7 +233,19 @@ function CarCalc({ S, set, scopeKey, carSelector }: Props) {
           <SCToggle key={z.zone} label={z.label} checked={carSelector.zones.has(z.zone as any)} onChange={() => carSelector.toggleZone(z.zone as any)} />
         ))}
       </SCMore>
-      <SCFooter total={priceOf(scopeKey, S)} fine="Price follows the vehicle size you pick." />
+      {PRICING_DEC_2026 && (
+        <SCToggle
+          label="Heavy soiling (+$40)"
+          hint="Heavy pet hair, mould or biohazard such as vomit. May be up to $80 after photos."
+          checked={Number(auto.heavy_soiling) > 0}
+          onChange={(v) => setAuto({ heavy_soiling: v ? 1 : 0 })}
+        />
+      )}
+      <SCFooter total={priceOf(scopeKey, S)} fine={PRICING_DEC_2026
+          ? (Number(auto.heavy_soiling) > 0
+              ? 'Includes +$40 for heavy soiling. May be up to $80 after photos.'
+              : 'Price follows the vehicle size you pick.')
+          : 'Price follows the vehicle size you pick.'} />
       {/* Rego lookup sits apart from the calculator: one quiet bar that fills in the vehicle. */}
       <div className="pt-2">
         {!regoOpen ? (

@@ -40,6 +40,30 @@ export const autoFromPrice = (legacy: number) => (PRICING_DEC_2026 ? AUTO_FROM_P
 
 const AUTO_BASE_PRICES = PRICING_DEC_2026 ? AUTO_BASE_PRICES_DEC_2026 : AUTO_BASE_PRICES_LEGACY;
 
+// Final standard car-detailing prices (2 seat rows, unknown vehicle age, no add-ons).
+// Updated 31 Dec 2026. Used only when NEXT_PUBLIC_PRICING_DEC_2026=1.
+export const AUTO_PRICE_TABLE_DEC_2026 = {
+  hatch: { 'auto.wash': 165, 'auto.interior': 175, 'auto.full': 310, 'auto.monthly': 135 },
+  sedan: { 'auto.wash': 180, 'auto.interior': 185, 'auto.full': 345, 'auto.monthly': 135 },
+  suv:   { 'auto.wash': 220, 'auto.interior': 215, 'auto.full': 365, 'auto.monthly': 150 },
+  ute:   { 'auto.wash': 245, 'auto.interior': 240, 'auto.full': 390, 'auto.monthly': 160 },
+  van:   { 'auto.wash': 270, 'auto.interior': 275, 'auto.full': 420, 'auto.monthly': 175 },
+  '4wd': { 'auto.wash': 295, 'auto.interior': 285, 'auto.full': 445, 'auto.monthly': 175 },
+} as const;
+
+export const AUTO_HEAVY_SOILING_PRICE = 40;
+export const AUTO_MONTHLY_DESCRIPTION =
+  'For vehicles already kept in good condition. Book monthly; about 1.25 hr per visit.';
+export const AUTO_MONTHLY_INCLUSIONS = [
+  'Exterior hand wash',
+  'Wheels and tyres',
+  'Vacuum',
+  'Interior wipe-down',
+  'Windows inside and out',
+];
+export const AUTO_HEAVY_SOILING_NOTE =
+  'Optional heavy soiling surcharge for heavy pet hair, mould or biohazard such as vomit: +$40 to $80, confirmed after photos.';
+
 export const PRICE_OVERRIDE: Record<string, number> = {
   'dump.bin': 20,
   'laundry.fold': 30,
@@ -48,6 +72,7 @@ export const PRICE_OVERRIDE: Record<string, number> = {
   'auto.wash': AUTO_BASE_PRICES.wash,
   'auto.interior': 149,
   'auto.full': AUTO_BASE_PRICES.full,
+  ...(PRICING_DEC_2026 ? { 'auto.monthly': 135, 'auto.heavy_soiling': AUTO_HEAVY_SOILING_PRICE } : {}),
 };
 
 export const SNEAKER_MULTI_PRICING: { pairs: number; price: number; popular?: boolean }[] = [

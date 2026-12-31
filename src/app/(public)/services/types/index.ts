@@ -130,6 +130,7 @@ export type QuoteParams = {
   autoCategory?: string; // CarType
   autoSizeCategory?: string | null; // VehicleSizeCategory
   autoYear?: number | null;
+  autoParams?: NumericParams;
   sneakerTurnaround?: SneakerTurnaround;
   afterHours: boolean;
   bottleCount?: number;
