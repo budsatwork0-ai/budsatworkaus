@@ -22,10 +22,10 @@ export function CarDetailingPrices() {
       <h2 id="car-detailing-prices" className="text-xl font-bold md:text-2xl">Car detailing prices</h2>
       <p className="mt-2 text-sm text-slate-600">Standard prices per visit for vehicles with up to two seat rows.</p>
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-left text-xs sm:text-sm">
+        <table className="w-full table-fixed text-left text-[11px] sm:text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-slate-500">
-              <th scope="col" className="py-3 pr-1 font-medium">Vehicle</th>
+              <th scope="col" className="w-[18%] py-3 pr-1 font-medium">Vehicle</th>
               <th scope="col" className="px-1 py-3 font-medium">Express</th>
               <th scope="col" className="px-1 py-3 font-medium">Interior Reset</th>
               <th scope="col" className="px-1 py-3 font-medium">Signature Full</th>
